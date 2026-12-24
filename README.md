@@ -2,7 +2,7 @@
 
 My personal website, built as a small planet you can walk around.
 
-**Visit it: https://itsvchauhan.github.io/little-orbit/**
+**Visit it: https://vanshc.me/**
 
 Walk, jump, swim and skate your way to each page, or use the tabs at the top to go straight there. If you'd rather not play, the start menu has a light graphics mode and a plain text version.
 
