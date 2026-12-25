@@ -3466,7 +3466,7 @@ $('dir-play').addEventListener('click', () => { closeDirectory(); if (!started) 
 
 /* ---------------------------------------------- observatory interior: the project map
    Each project is a tiny world circling a soft central light on its own orbit ring.
-   Click one to see its pictures, a short description and its links. In Experience, each company's logo is the thing in orbit. */
+   Click one to see its pictures, a short description and its links. In Experience, each company's logo stands on one line, in date order. */
 const OBS_IN = { view: 'experience', fade: { value: 1 }, active: false, built: false, items: [], focus: -1, hover: -1, open: -1, t: 0, ptr: null, down: null, yaw: 0, tilt: 0 };
 const obsScene = new THREE.Scene();
 const obsCam = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, .1, 500);
@@ -3639,7 +3639,7 @@ function logoTile(x){
   const face = new THREE.ShapeGeometry(sh, 20), uv = face.attributes.uv, q = face.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, q.getX(i) / 2 + .5, q.getY(i) / 2 + .5);
   const map = new THREE.TextureLoader().load(encodeURI(x.logo)); map.anisotropy = 8; const m = new THREE.Mesh(face, new THREE.MeshBasicMaterial({ map })); m.position.z = .204; g.add(m); g.children.forEach((o, i) => { o.material.transparent = true; o.renderOrder = 5 + i; });   // drawn after the orbit line, so it never shows through
   const sway = new THREE.Euler(), sq = new THREE.Quaternion();
-  return { g, L: { value: new V3() }, r: 1.1, big: 1, up: 0, tick(t){ g.quaternion.copy(obsCam.quaternion).multiply(sq.setFromEuler(sway.set(.12 + .10 * Math.sin(t * .6 + 1), .50 * Math.sin(t * .5), .03 * Math.sin(t * .4)))); } };
+  return { g, L: { value: new V3() }, r: 1.1, big: 1, up: 0, tick(t){ g.quaternion.copy(obsCam.quaternion).multiply(sq.setFromEuler(sway.set(.14, .38 * Math.sin(t * .5), 0))); } };
 }
 function realPlanet(shape){
   if (MODELS[shape]) return modelWorld(shape);
@@ -3671,19 +3671,27 @@ function buildObservatoryRoom(){
   window.__obsResize = () => { obsCam.aspect = innerWidth / innerHeight; obsCam.updateProjectionMatrix(); if (OBS_IN.active && OBS_IN.view === 'experience') buildObservatoryItems(); OBS_IN.stale = true; if (OBS_IN.open >= 0) galGo(GAL.i, true); };
 }
 // where a world is on its ellipse: the sun sits at one focus, and it moves faster when it's nearer
-const orbitAt = (o, M_, out) => { let E = M_; for (let i = 0; i < 4; i++) E = M_ + o.e * Math.sin(E); const x = o.a * (Math.cos(E) - o.e), z = o.a * Math.sqrt(1 - o.e * o.e) * Math.sin(E), c = Math.cos(o.w), s = Math.sin(o.w), X = x * c - z * s, Z = x * s + z * c; return out.set(X * (o.sx || 1), Math.sin(o.inc) * (X * Math.cos(o.nd) + Z * Math.sin(o.nd)), Z * (o.sz || 1)); };
+const orbitAt = (o, M_, out) => { let E = M_; for (let i = 0; i < 4; i++) E = M_ + o.e * Math.sin(E); const x = o.a * (Math.cos(E) - o.e), z = o.a * Math.sqrt(1 - o.e * o.e) * Math.sin(E), c = Math.cos(o.w), s = Math.sin(o.w), X = x * c - z * s, Z = x * s + z * c; return out.set(X, Math.sin(o.inc) * (X * Math.cos(o.nd) + Z * Math.sin(o.nd)), Z); };
 function buildObservatoryItems(){
   OBS_IN.items.forEach(it => obsScene.remove(it.holder)); OBS_IN.ringGroup.clear();
-  const line_ = OBS_IN.view === 'experience', LIST = line_ ? CONTENT.experience.map(x => Object.assign({}, x, { name: x.role, meta: [x.org, dates(x.start, x.end), x.location].filter(Boolean).join(' · ') })) : CONTENT.projects, n = LIST.length, tall = innerWidth < innerHeight, asp = innerWidth / innerHeight;
+  const line_ = OBS_IN.view === 'experience', LIST = line_ ? CONTENT.experience.slice().reverse().map(x => Object.assign({}, x, { name: x.role, meta: [x.org, dates(x.start, x.end), x.location].filter(Boolean).join(' · ') })) : CONTENT.projects, n = LIST.length, tall = innerWidth < innerHeight, asp = innerWidth / innerHeight;
   const lineMat = (dim, glow_) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { h: { value: 0 }, f: OBS_IN.fade }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec2 u;uniform float h,f;void main(){float d=fract(h-u.x);float a=${dim.toFixed(3)}+${glow_.toFixed(3)}*pow(1.-d,5.);gl_FragColor=vec4(vec3(.42,.66,1.)*a*f,1.);}` });
-  const rings = line_ ? 1 : Math.min(n, 6); OBS_IN.maxR = line_ && tall ? 4 : (line_ ? innerHeight < 480 ? 7.4 : 6.3 : 4.6 + Math.max(0, rings - 1) * 2.1) * (tall ? 1.6 : Math.max(1.1, Math.min(1.45, 1.68 / asp)));
-  OBS_IN.sun = new V3(); OBS_IN.core.scale.setScalar(line_ ? .56 : .92); OBS_IN.rocks.visible = !(line_ && tall); OBS_IN.rocks.scale.setScalar(line_ ? 8.2 : rings > 2 ? 3.5 + 2.0 * 1.5 : 3.5 + 2.0 * (rings - .35));
+  const rings = Math.min(n, 6), half = (n - 1) / 2, gap = tall ? 5.4 : 3.9; let paths = [];
+  if (line_){                                                        // jobs stand still along one line, oldest to newest: left to right, or top to bottom on a phone
+    const pos = i => tall ? new V3(.10 * (i - half) ** 2, 0, (i - half) * gap) : new V3((i - half) * gap, 0, .28 * (i - half) ** 2 - .3); paths = LIST.map((_, i) => pos(i));
+    const cv = new THREE.CatmullRomCurve3(Array.from({ length: n + 8 }, (_, i) => pos(i - 4)), false), tb = new THREE.Mesh(new THREE.TubeGeometry(cv, 240, .012, 6), lineMat(.30, 0)); OBS_IN.ringGroup.add(tb);
+    const d = tall ? (half * gap * .8 + 3.3) / (.364 * (1 + (1 - asp) * 2.4)) : (half * gap + 1.9) / (.364 * asp); OBS_IN.maxR = Math.max(2.9, (d - 2.5) / 1.75);
+    OBS_IN.sun = tall ? new V3(-7.5, 2.6, -9) : new V3(-half * gap - 6, 2.4, -5.2); OBS_IN.core.scale.setScalar(1.5); OBS_IN.rocks.visible = false;
+  } else {
+    OBS_IN.maxR = (4.6 + Math.max(0, rings - 1) * 2.1) * (tall ? 1.6 : Math.max(1.1, Math.min(1.45, 1.68 / asp))); OBS_IN.sun = new V3(); OBS_IN.core.scale.setScalar(.92); OBS_IN.rocks.visible = true; OBS_IN.rocks.scale.setScalar(rings > 2 ? 3.5 + 2.0 * 1.5 : 3.5 + 2.0 * (rings - .35));
+  }
+  OBS_IN.path = paths;
   OBS_IN.core.position.copy(OBS_IN.sun); OBS_IN.key.position.copy(OBS_IN.sun);
   OBS_IN.items = LIST.map((proj, i) => {
-    const K_ = line_ ? 1.12 : 1.5, w = line_ && proj.logo ? logoTile(proj) : realPlanet(PLANET[proj.shape] || MODELS[proj.shape] ? proj.shape : WORLD_ORDER[i % WORLD_ORDER.length]), holder = new THREE.Group(), body = new THREE.Group(); body.add(w.g); holder.add(body);
+    const K_ = line_ ? tall || innerHeight < 480 ? .56 : .42 : 1.5, w = line_ && proj.logo ? logoTile(proj) : realPlanet(PLANET[proj.shape] || MODELS[proj.shape] ? proj.shape : WORLD_ORDER[i % WORLD_ORDER.length]), holder = new THREE.Group(), body = new THREE.Group(); body.add(w.g); holder.add(body);
     const hit = new THREE.Mesh(SPH(Math.max(.95, w.r * w.big * K_), 12, 8), new THREE.MeshBasicMaterial({ visible: false })); hit.userData.index = i; holder.add(hit); obsScene.add(holder);
-    const k = i % Math.max(1, rings), a = 3.5 + k * 2.0, orb = line_ ? { a: 4.3, e: .02, w: 0, inc: .05, nd: 0, M0: .35 + i / n * TAU, sp: .13, sx: tall ? .55 : 1.3, sz: tall ? 1.12 : .74 } : { a, e: .03 + .045 * ((i * 7) % 5) / 4, w: i * 1.9, inc: (((i * 5) % 7) / 6 - .5) * .16, nd: i * 2.3, M0: i * 2.39996 + .5 + Math.floor(i / 6) * Math.PI, sp: .30 * Math.pow(3.5 / a, 1.5) };
-    let trail = null; if (line_ ? !i : i < 6){ const pts = Array.from({ length: 161 }, (_, j) => orbitAt(orb, j / 160 * TAU, new V3())), cv = new THREE.CatmullRomCurve3(pts.slice(0, 160), true); trail = new THREE.Mesh(new THREE.TubeGeometry(cv, 260, .013, 6, true), lineMat(.13, .85)); OBS_IN.ringGroup.add(trail); }
+    const k = i % Math.max(1, rings), a = 3.5 + k * 2.0, orb = line_ ? null : { a, e: .03 + .045 * ((i * 7) % 5) / 4, w: i * 1.9, inc: (((i * 5) % 7) / 6 - .5) * .16, nd: i * 2.3, M0: i * 2.39996 + .5 + Math.floor(i / 6) * Math.PI, sp: .30 * Math.pow(3.5 / a, 1.5) };
+    let trail = null; if (orb && i < 6){ const pts = Array.from({ length: 161 }, (_, j) => orbitAt(orb, j / 160 * TAU, new V3())), cv = new THREE.CatmullRomCurve3(pts.slice(0, 160), true); trail = new THREE.Mesh(new THREE.TubeGeometry(cv, 260, .013, 6, true), lineMat(.13, .85)); OBS_IN.ringGroup.add(trail); }
     return { holder, world: body, w, hit, proj, orb, trail, K: K_, scale: .05, born: OBS_IN.t + i * .07 };
   });
   $('obs-hint').textContent = line_ ? '' : isTouch ? 'Tap a project to open it' : 'Click a project to open it';
@@ -3701,13 +3709,13 @@ function updateInterior(dt){
   renderer.domElement.style.cursor = OBS_IN.hover >= 0 ? 'pointer' : (OBS_IN.down && OBS_IN.down.dragging ? 'grabbing' : 'grab');
   if (OBS_IN.hover !== OBS_IN.lastHover){ if (OBS_IN.hover >= 0) AU.blip(820); OBS_IN.lastHover = OBS_IN.hover; } const tagIdx = OBS_IN.hover >= 0 ? OBS_IN.hover : OBS_IN.focus;
   OBS_IN.items.forEach((it, i) => {
-    const M_ = it.orb.M0 + OBS_IN.orb * it.orb.sp; orbitAt(it.orb, M_, it.holder.position); if (it.trail){ const f = ((M_ % TAU) + TAU) % TAU; it.trail.material.uniforms.h.value = f / TAU + it.orb.e * Math.sin(f) / TAU * .5; }
+    if (it.orb){ const M_ = it.orb.M0 + OBS_IN.orb * it.orb.sp; orbitAt(it.orb, M_, it.holder.position); if (it.trail){ const f = ((M_ % TAU) + TAU) % TAU; it.trail.material.uniforms.h.value = f / TAU + it.orb.e * Math.sin(f) / TAU * .5; } } else it.holder.position.copy(OBS_IN.path[i]);
     it.w.L.value.copy(OBS_IN.sun).sub(it.holder.position).normalize(); it.w.tick(OBS_IN.t, dt, Math.atan2(obsCam.position.x - it.holder.position.x, obsCam.position.z - it.holder.position.z));
     const want = OBS_IN.t < it.born ? .05 : i === tagIdx ? 1.12 : 1; it.scale += (want - it.scale) * (1 - Math.exp(-dt * 7)); it.world.scale.setScalar(it.scale * it.K);
   });
   // from above the whole system
-  const R = OBS_IN.maxR || 4, d = (R * 1.75 + 2.5) * (tall ? 1 + (1 - obsCam.aspect) * 2.4 : 1), line_ = OBS_IN.view === 'experience', el = .80 + OBS_IN.tilt, yaw = OBS_IN.yaw + Math.sin(OBS_IN.t * .07) * .10;
-  obsA.set(Math.sin(yaw) * Math.cos(el) * d, Math.sin(el) * d, Math.cos(yaw) * Math.cos(el) * d); obsB.set(0, -.4, R * .05 + (line_ ? .2 : 0));
+  const R = OBS_IN.maxR || 4, d = (R * 1.75 + 2.5) * (tall ? 1 + (1 - obsCam.aspect) * 2.4 : 1), line_ = OBS_IN.view === 'experience', el = .80 + OBS_IN.tilt, yaw = OBS_IN.yaw + (line_ ? 0 : Math.sin(OBS_IN.t * .07) * .10);
+  obsA.set(Math.sin(yaw) * Math.cos(el) * d, Math.sin(el) * d, Math.cos(yaw) * Math.cos(el) * d); obsB.set(0, line_ ? 0 : -.4, line_ ? .35 : R * .05);
   obsCam.position.copy(obsA); obsCam.lookAt(obsB); obsCam.updateMatrixWorld(true); OBS_IN.fill.position.copy(obsCam.position); OBS_IN.fill.target.position.copy(obsB); OBS_IN.fill.intensity = .14; OBS_IN.corona.quaternion.copy(obsCam.quaternion); OBS_IN.rocks.rotation.y += dt * .012;  OBS_IN.corona.material.uniforms.f.value = 1;
   [...$('obs-labels').children].forEach((e, i) => { const it = OBS_IN.items[i]; tagV.copy(it.holder.position); obsC.set(0, 1, 0).applyQuaternion(obsCam.quaternion); tagV.addScaledVector(obsC, -it.w.r * it.K * 1.22 - .06).project(obsCam); const hw = Math.min(innerWidth / 2, e.offsetWidth / 2 + 10); e.style.transform = `translate(-50%,0) translate(${Math.max(hw, Math.min(innerWidth - hw, (tagV.x * .5 + .5) * innerWidth))}px,${(-tagV.y * .5 + .5) * innerHeight + 4}px)`; e.style.opacity = OBS_IN.t < it.born + .2 ? 0 : 1; });
 }
