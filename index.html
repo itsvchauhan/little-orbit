@@ -1,13 +1,14 @@
 <!doctype html><html lang="en"><head><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" type="image/png" href="images/icon.png">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 <title>Vansh Chauhan | Little Orbit</title>
 <meta name="description" content="Vansh Chauhan's website: a small planet you can walk around, with his experience, projects and resume.">
 <meta name="author" content="Vansh Chauhan">
 <meta property="og:title" content="Vansh Chauhan | Little Orbit">
 <meta property="og:description" content="A small planet you can walk around, with my experience, projects and resume.">
 <meta property="og:type" content="website"><meta property="og:url" content="https://vanshc.me/"><meta property="og:image" content="https://vanshc.me/preview.jpg"><meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2032%2032%27%3E%3Ccircle%20cx%3D%2716%27%20cy%3D%2716%27%20r%3D%279%27%20fill%3D%27%234fa64a%27/%3E%3Cellipse%20cx%3D%2716%27%20cy%3D%2716%27%20rx%3D%2715%27%20ry%3D%274.5%27%20fill%3D%27none%27%20stroke%3D%27%23ffd776%27%20stroke-width%3D%272%27%20transform%3D%27rotate%28-20%2016%2016%29%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
@@ -3773,16 +3774,19 @@ function obsKey(e){
   cv.addEventListener('pointerleave', () => { if (OBS_IN.active && !OBS_IN.down) OBS_IN.ptr = null; });
 }
 /* ---------------------------------------------- a black circle closes on the hero, and opens again on the other side */
-const IRIS = (() => { const e = document.createElement('div'); e.style.cssText = 'position:fixed;inset:0;z-index:8;pointer-events:none;display:none'; document.body.appendChild(e); return e; })();
+// Only the circle moves while it closes: the 3D holds its last frame. The new place is built and warmed up behind full black, then the circle opens.
+const IRIS = (() => { const e = document.createElement('canvas'); e.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:8;pointer-events:none;display:none'; document.body.appendChild(e); return { e, x: e.getContext('2d'), hold: false, run: 0 }; })();
 function fadeThen(fn){
   const mid = () => { if (OBS_IN.active) return [innerWidth / 2, innerHeight / 2]; const v = P.pos.clone().addScaledVector(upAt(P.planet, P.pos), 1).project(camera); return v.z > 1 ? [innerWidth / 2, innerHeight / 2] : [(v.x * .5 + .5) * innerWidth, (-v.y * .5 + .5) * innerHeight]; };
-  const full = Math.hypot(innerWidth, innerHeight), show = (c, r) => { IRIS.style.background = `radial-gradient(circle at ${c[0]}px ${c[1]}px, transparent ${Math.max(0, r - 1.5)}px, #05040f ${r}px)`; };
   if (window.__still || reduceMotion){ fn(); return; }
-  let t0 = performance.now(), c = mid(), stage = 0; IRIS.style.display = 'block'; show(c, full); P.stun = Math.max(P.stun, 1.6);
-  const tick = now => { const t = (now - t0) / 1000;
-    if (stage === 0){ const k = Math.min(1, t / .72), hold = k < .62 ? 1 - Math.pow(k / .62, .6) * .86 : k < .78 ? .14 : .14 * (1 - (k - .78) / .22); show(c, Math.max(0, full * hold * (k < .62 ? 1 : .62))); if (k >= 1){ show(c, 0); IRIS.style.background = '#05040f'; fn(); stage = 1; t0 = now; } }
-    else if (stage === 1){ if (t > .22){ stage = 2; t0 = now; c = mid(); } }
-    else { const k = Math.min(1, t / .75); c = mid(); show(c, full * k * k * (3 - 2 * k)); if (k >= 1){ IRIS.style.display = 'none'; P.stun = 0; return; } }
+  const g = IRIS.x, W = IRIS.e.width = innerWidth, H = IRIS.e.height = innerHeight, reach = c => Math.hypot(Math.max(c[0], W - c[0]), Math.max(c[1], H - c[1])) + 4;
+  const show = (c, r) => { g.globalCompositeOperation = 'source-over'; g.fillStyle = '#05040f'; g.fillRect(0, 0, W, H); if (r > .5){ g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.arc(c[0], c[1], r, 0, TAU); g.fill(); } };
+  const id = ++IRIS.run, ease = k => k * k * (3 - 2 * k); let c = mid(), full = reach(c), stage = 0, t0 = 0, prev = 0, calm = 0; show(c, full); IRIS.e.style.display = 'block'; IRIS.hold = true; P.stun = Math.max(P.stun, 1.6);
+  const tick = now => { if (id !== IRIS.run) return; if (!t0) t0 = prev = now; const gap = now - prev; prev = now;
+    if (stage === 0){ const k = Math.min(1, (now - t0) / 480); show(c, full * (1 - ease(k))); if (k >= 1) stage = 1; }
+    else if (stage === 1){ fn(); IRIS.hold = false; P.stun = Math.max(P.stun, 1.6); stage = 2; t0 = now; }
+    else if (stage === 2){ calm = gap < 30 ? calm + 1 : 0; if ((calm >= 4 && now - t0 > 120) || now - t0 > 1500){ stage = 3; t0 = now; c = mid(); full = reach(c); IRIS.hold = calm < 4; } }   // a slow computer keeps the picture still while it opens
+    else { const k = Math.min(1, (now - t0) / 560); show(c, full * ease(k)); if (k >= 1){ IRIS.e.style.display = 'none'; IRIS.hold = false; P.stun = 0; return; } }
     requestAnimationFrame(tick); };
   requestAnimationFrame(tick);
 }
@@ -3791,6 +3795,8 @@ function enterObservatory(){
   AU.door();
   fadeThen(() => { showObservatory(); setObsView('experience', true); });
 }
+// get the observatory ready while the start menu is up, so the first visit doesn't have to wait for it
+setTimeout(() => { if (window.__still || started || OBS_IN.built) return; const later = window.requestIdleCallback || (f => setTimeout(f, 60)), v0 = OBS_IN.view; later(() => { buildObservatoryRoom(); buildObservatoryItems(); later(() => { renderer.compile(obsScene, obsCam); later(() => { if (OBS_IN.active) return; OBS_IN.view = v0 === 'projects' ? 'experience' : 'projects'; buildObservatoryItems(); renderer.compile(obsScene, obsCam); OBS_IN.view = v0; }); }); }); }, 2500);
 function showObservatory(){
     if (!OBS_IN.built) buildObservatoryRoom();
     buildObservatoryItems(); window.__obsResize();
@@ -4117,7 +4123,8 @@ let last = performance.now();
 let dtS = 1 / 60;            // frame times wobble a little; easing them keeps motion even
 function frame(now){
   dtS += (Math.max(0, Math.min(.05, (now - last) / 1000)) - dtS) * .35; const dt = Math.min(.04, dtS); last = now;  // never run the clock backwards on the first frame
-  if (OBS_IN.active){ updateSound(dt); if (OBS_IN.open < 0 || OBS_IN.stale){ OBS_IN.stale = false; setLook(false); updateInterior(dt); draw(obsScene, obsCam); } }
+  if (IRIS.hold) updateSound(dt);
+  else if (OBS_IN.active){ updateSound(dt); if (OBS_IN.open < 0 || OBS_IN.stale){ OBS_IN.stale = false; setLook(false); updateInterior(dt); draw(obsScene, obsCam); } }
   else {
     updatePlatforms(dt); updatePlayer(dt); updateWorld(dt); updateVoid(dt); updateDoors(dt); poseHero(dt); updateCamera(dt); updatePrompt(); Dialog.tick(dt);
     setLook(P.planet !== LOUNGE); watchSpeed(dt); sun.shadow.autoUpdate = false; if ((shadowTick ^= 1) === 0 || !P.grounded || P.spinT > 0 || P.vel.lengthSq() > .5) sun.shadow.needsUpdate = true; draw(scene, camera);
