@@ -109,6 +109,8 @@ button{font:inherit;color:inherit}
   #obs-show{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-rows:minmax(0,1fr);padding-top:52px;padding-bottom:8px}#obs-card{padding:10px 16px 12px;gap:6px;align-self:stretch}#obs-card .close{top:10px}#obs-card .btn{font-size:.9rem;padding:.5em 1em}#obs-card h2{font-size:1.4rem}
 }
 
+@media (min-width:761px){.obs-hint{text-align:right;padding:0 28px}}
+
 /* Dialog */
 #dialog{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));width:min(660px,calc(100vw - 32px));background:rgba(22,19,63,.95);border:3px solid var(--rim);border-radius:26px;padding:26px 26px 22px;box-shadow:0 0 0 6px rgba(22,19,63,.55),0 18px 50px rgba(0,0,0,.5);user-select:text;-webkit-user-select:text}
 .dlg-name{position:absolute;top:-17px;left:22px;background:var(--mint);color:var(--panel);font-family:var(--font-display);font-weight:800;font-size:1rem;padding:.12em .9em;border-radius:999px;letter-spacing:.02em}
@@ -3519,23 +3521,25 @@ const _wm = new THREE.Matrix4(), _wq = new THREE.Quaternion(), _wp = new V3(), _
 const alongQ = (tan, up, out) => { _wx.crossVectors(up, tan).normalize(); const u = _wt.crossVectors(tan, _wx).normalize(); return out.setFromRotationMatrix(_wm.makeBasis(_wx, u, tan)); };
 const crowd = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; return m; };
 
+// one smooth, softly lit ball in flat colours: paint is GLSL that sets c from the position p
+const smoothMat = (L, paint) => new THREE.ShaderMaterial({ extensions: { derivatives: true }, uniforms: { L }, vertexShader: 'varying vec3 o,n,w;void main(){o=normalize(position);n=normalize(mat3(modelMatrix)*normal);vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}', fragmentShader: `varying vec3 o,n,w;uniform vec3 L;void main(){vec3 p=o,c,N=normalize(n),v=normalize(cameraPosition-w);${paint}float l=smoothstep(-.55,1.,dot(N,L)),f=max(dot(N,v),0.);c*=.50+.22*f+.42*l;c+=vec3(.55,.70,1.)*pow(1.-f,3.5)*.30;gl_FragColor=vec4(c,1.);
+#include <encodings_fragment>
+}` }), smoothBall = (r, L, paint) => new THREE.Mesh(new THREE.SphereGeometry(r, 96, 64), smoothMat(L, paint));
+const soft = (L, c) => smoothMat(L, `c=vec3(${new THREE.Color(c).toArray().map(v => v.toFixed(3)).join(',')});`);
 const MODELS = {
-  // Tandem: money sent both ways meets in the middle, most of it is paid out locally, and only a little crosses
-  tandem(sp){
-    const r = .74, C = [-41, 41, 180].map(l => wdir(26, l)), looks = [[0xf3ead7, 0xc2583c, 0xe8d3ae], [0xe9dfc8, 0x2f7f8f, 0xd9b98a], [0xf6f1e6, 0xd9942f, 0xcfe0d8]];
-    [-41, 41, 180].forEach((lon, i) => { const [w, roof, w2] = looks[i]; setOn(sp, kitG([wmat('stone', 3), k => { k.add(WK.slab(2.7, .10, .06), 0xd9cba6); for (let j = 0; j < 11; j++){ const a = j * 2.4, d = .55 + .60 * Math.sqrt(j) * .98, h = .7 + 1.5 * Math.abs(Math.sin(j * 4.7 + i)) * (j < 5 ? 1.25 : .55), x = Math.cos(a) * d, z = Math.sin(a) * d; k.add(WK.box(.56, h, .56, .05, .03), j % 2 ? w : w2, [x, h / 2, z], [0, a, 0]); if (j > 3) k.add(new THREE.ConeGeometry(.46, .42, 4), roof, [x, h + .19, z], [0, a + Math.PI / 4, 0]); else k.add(WK.box(.62, .09, .62, .05, .03), roof, [x, h + .03, z], [0, a, 0]); } }], [lit(0xffe2a0), k => { for (let j = 0; j < 5; j++){ const a = j * 2.4, d = .55 + .6 * Math.sqrt(j) * .98; for (let q = 0; q < 3; q++) k.add(new THREE.BoxGeometry(.09, .10, .6), 0xffffff, [Math.cos(a) * d + (q - 1) * .15 * Math.cos(a), .45 + .28 * (q % 2), Math.sin(a) * d - (q - 1) * .15 * Math.sin(a)], [0, a, 0]); } }]), r * .988, 26, lon, .100); });
-    const arcs = [[0, 1], [1, 2], [2, 0]].map(([a, b]) => { const f = arcOf(C[a], C[b], r * 1.03, .30); sp.add(arcTube(f, .0045, lit(0xffe3a0, .55))); const m = kitG([wmat('brass'), k => k.add(new THREE.TorusGeometry(1, .13, 12, 48), 0xe8ad3a)]), p = f(.5, new V3()); m.position.copy(p); m.quaternion.setFromUnitVectors(new V3(0, 0, 1), f(.52, new V3()).sub(p).normalize()); m.scale.setScalar(.088); sp.add(m); return { f, m }; });
-    const n = 10, coins = crowd(coinGeo(), wmat('brass'), n * 3); sp.add(coins); const flash = arcs.map(a => { const s = glow(0xffd98a, .5, 0); s.position.copy(a.m.position); sp.add(s); return s; });
-    return { r, look: 'countries', air: [.35, .85, .95], face: .55, tilt: .16, tick(t){ arcs.forEach((A, i) => { let fl = 0; for (let j = 0; j < n; j++){ const back = j % 2, u0 = (t * .13 + Math.floor(j / 2) / 5) % 1, cross = j === 0, u = cross ? u0 : Math.min(.5, u0 * .62), gone = cross ? 0 : ss(u0 * .62, .47, .52), v = back ? 1 - u : u; if (!cross && u0 * .62 > .47 && u0 * .62 < .56) fl = Math.max(fl, 1 - Math.abs(u0 * .62 - .515) / .045);
-      A.f(v, _wp); A.f(Math.min(1, v + .01), _ws).sub(_wp).normalize(); _wn.copy(_wp).normalize(); alongQ(_ws, _wn, _wq); _wq.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2 * 0, t * 2.4 + j, Math.PI / 2))); const s = .088 * ss(u0, 0, .06) * (1 - (cross ? ss(u0, .94, 1) : gone)); coins.setMatrixAt(i * n + j, _wm.compose(_wp, _wq, _wt.set(s, s, s))); } A.m.rotateZ(.012); flash[i].material.opacity = fl * .8; }); coins.instanceMatrix.needsUpdate = true; } };
+  // Tandem: two halves that fit together, and a coin from each side meeting on one ring
+  tandem(sp, L){
+    const r = .78, R = 1.10; sp.add(smoothBall(r, L, `float m=p.x+.20*sin(p.y*3.6),e=fwidth(m)*1.2;c=mix(vec3(.27,.68,.48),vec3(.29,.49,.83),smoothstep(-e,e,m));c=mix(vec3(1.,.96,.88),c,smoothstep(.026-e,.026+e,abs(m)));`));
+    const ring = new THREE.Group(); ring.rotation.set(.30, 0, -.34); sp.add(ring); const band = new THREE.Mesh(new THREE.TorusGeometry(R, .016, 12, 160), soft(L, 0xf0bf52)); band.rotation.x = Math.PI / 2; ring.add(band);
+    const coins = [-1, 1].map(() => { const m = new THREE.Mesh(new THREE.CylinderGeometry(.135, .135, .05, 48), soft(L, 0xffc53d)); m.rotation.x = 1.05; ring.add(m); return m; });
+    return { r, lab: 1.0, body: false, face: .10, tilt: .05, tick(t){ const a = (.5 + .5 * Math.cos(t * .55)) * 2.45 + .11; coins.forEach((m, i) => m.position.set(Math.sin(i ? a : -a) * R, 0, Math.cos(a) * R)); } };
   },
-  // Stock Portfolio Generator: a chart wrapped round the globe, the growth line climbing and the low-risk line steady, and the chosen stocks as pillars
-  stocks(sp){
-    const r = .62, N = 40, R = .84, up = crowd(new THREE.BoxGeometry(1, 1, 1), shiny(0x2fd08a, .35, .1, .7, { emissive: 0x0f6a45, emissiveIntensity: .7 }), N), dn = crowd(new THREE.BoxGeometry(1, 1, 1), shiny(0xf0584f, .35, .1, .7, { emissive: 0x7a1c18, emissiveIntensity: .7 }), N), wk = crowd(new THREE.CylinderGeometry(.5, .5, 1, 6), shiny(0xcfd8e3, .4, .4, .6), N); let price = -.42, iu = 0, id = 0; const P1 = [], P2 = [];
-    for (let i = 0; i < N; i++){ const a = (i / (N - 1) - .5) * TAU * .84, mv = .024 + .085 * Math.sin(i * 2.1) * Math.sin(i * .73 + 1) + .034 * Math.sin(i * 5.3), o = price, c = price + mv; price = c; const q = new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), a), at_ = y => new V3(Math.sin(a) * R, y, Math.cos(a) * R), h = Math.max(.018, Math.abs(mv)); (mv > 0 ? up : dn).setMatrixAt(mv > 0 ? iu++ : id++, _wm.compose(at_((o + c) / 2), q, new V3(.088, h, .06))); wk.setMatrixAt(i, _wm.compose(at_((o + c) / 2 + .01 * Math.sin(i * 3.)), q, new V3(.012, h + .07 + .05 * Math.abs(Math.sin(i * 1.9)), .009))); P1.push(new V3(Math.sin(a) * (R + .11), c + .11, Math.cos(a) * (R + .12))); P2.push(new V3(Math.sin(a) * (R + .12), -.44 + i / N * .34 + .008 * Math.sin(i * .8), Math.cos(a) * (R + .12))); }
-    up.count = iu; dn.count = id; sp.add(up, dn, wk); const line = (P, c, th) => { const cv = new THREE.CatmullRomCurve3(P), m = new THREE.Mesh(new THREE.TubeGeometry(cv, 200, th, 8), lit(c)); sp.add(m); const e = P[P.length - 1], cone = new THREE.Mesh(new THREE.ConeGeometry(th * 3.6, th * 9, 14), lit(c)); cone.position.copy(e); cone.quaternion.setFromUnitVectors(new V3(0, 1, 0), cv.getTangent(1)); sp.add(cone); const d = new THREE.Mesh(SPH(th * 2.6, 14, 10), lit(0xffffff)), hl = glow(c, .22, .9); d.add(hl); sp.add(d); return { cv, d }; }, L1 = line(P1, 0xffcf5a, .0095), L2 = line(P2, 0x6fc4ff, .0075);
-    const cols = [0x35c98c, 0x4aa3e0, 0xffc24d, 0x9b7be8, 0xe8705f]; for (let i = 0; i < 15; i++){ const lat = 88 - 13 * Math.sqrt(i * 1.35), lon = i * 137.5, h = .10 + .30 * Math.pow(Math.abs(Math.sin(i * 2.9 + 1)), 1.2) * (1 - i / 26), g = kitG([wmat('steel', 3), k => { k.add(WK.box(.5, h * 7, .5, .06, .04), cols[i % 5], [0, h * 3.5, 0]); }]); setOn(sp, g, r * .98, lat, lon, .118, i); }
-    return { r, look: 'graph', air: [.15, .75, .70], face: .30, tilt: .16, big: 1.6, tick(t){ L1.cv.getPoint((t * .07) % 1, L1.d.position); L2.cv.getPoint((t * .07) % 1, L2.d.position); } };
+  // Stock Portfolio Generator: a plain globe with one rising bar chart on top
+  stocks(sp, L){
+    const r = .78, z = .34; sp.add(smoothBall(r, L, 'c=vec3(.33,.31,.70);'));
+    [.70, .84, 1.00, 1.18, 1.40].forEach((top, i) => { const x = (i - 2) * .235, y0 = Math.sqrt(r * r - x * x - z * z) - .16, h = top - y0, s_ = new THREE.Shape(), w = .070, d = .070, b = .020; s_.moveTo(-w, -d); s_.lineTo(w, -d); s_.lineTo(w, d); s_.lineTo(-w, d); s_.lineTo(-w, -d);
+      const g = new THREE.ExtrudeGeometry(s_, { depth: h, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 5 }); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, soft(L, i === 4 ? 0xffc53d : 0x7fe8c4)); m.position.set(x, y0, z); sp.add(m); });
+    return { r, body: false, face: .16, tilt: -.12, tick(){} };
   },
   // RapidGlasses: smart glasses on, both eyes following the dot, a heartbeat running round
   glasses(sp){
@@ -3626,10 +3630,11 @@ const MODELS = {
 };
 const _we = new THREE.Euler(), _wtl = new THREE.Quaternion().setFromEuler(new THREE.Euler(-.45, 0, 0));
 function modelWorld(name){
-  const g = new THREE.Group(), tl = new THREE.Group(), sp = new THREE.Group(), L = { value: new V3(0, 1, 0) }; g.add(tl); tl.add(sp); const w = MODELS[name](sp); tl.rotation.x = w.tilt || (w.spin ? .20 : .12); sp.rotation.y = w.start || 0;
+  const g = new THREE.Group(), tl = new THREE.Group(), sp = new THREE.Group(), L = { value: new V3(0, 1, 0) }; g.add(tl); tl.add(sp); const w = MODELS[name](sp, L); tl.rotation.x = w.tilt || (w.spin ? .20 : .12); sp.rotation.y = w.start || 0;
   if (w.body !== false) sp.add(new THREE.Mesh(new THREE.SphereGeometry(w.r, 80, 56), new THREE.ShaderMaterial({ uniforms: { L, t: MODEL.LT }, vertexShader: OK_.VS, fragmentShader: OK_.HEAD + OK_.LOOKS[w.look] + OK_.TAIL_ })));
+  if (w.body === false) g.traverse(o => { if (o.isMesh){ o.material.transparent = true; o.renderOrder = 5; } });   // drawn after the orbit lines, so none shows through
   if (w.air) g.add(airShell(w.r, L, w.air)); w.tick(0);
-  return { g, L, r: w.r, big: w.big || 1.28, up: w.up || 0, tick(t, dt, yaw){ w.tick(t); if (w.spin) sp.rotation.y += dt * w.spin; else sp.rotation.y = w.face * Math.sin(t * .45); if (!w.spin) tl.rotation.y = yaw; } };
+  return { g, L, r: w.r, lab: w.lab, big: w.big || 1.28, up: w.up || 0, tick(t, dt, yaw){ w.tick(t); if (w.spin) sp.rotation.y += dt * w.spin; else sp.rotation.y = w.face * Math.sin(t * .45); if (!w.spin) tl.rotation.y = yaw; } };
 }
 // a company's logo as a thick tile with rounded corners. It sways instead of spinning, so it can always be read
 function logoTile(x){
@@ -3671,7 +3676,7 @@ function buildObservatoryRoom(){
   window.__obsResize = () => { obsCam.aspect = innerWidth / innerHeight; obsCam.updateProjectionMatrix(); if (OBS_IN.active && OBS_IN.view === 'experience') buildObservatoryItems(); OBS_IN.stale = true; if (OBS_IN.open >= 0) galGo(GAL.i, true); };
 }
 // where a world is on its ellipse: the sun sits at one focus, and it moves faster when it's nearer
-const orbitAt = (o, M_, out) => { let E = M_; for (let i = 0; i < 4; i++) E = M_ + o.e * Math.sin(E); const x = o.a * (Math.cos(E) - o.e), z = o.a * Math.sqrt(1 - o.e * o.e) * Math.sin(E), c = Math.cos(o.w), s = Math.sin(o.w), X = x * c - z * s, Z = x * s + z * c; return out.set(X, Math.sin(o.inc) * (X * Math.cos(o.nd) + Z * Math.sin(o.nd)), Z); };
+const orbitAt = (o, M_, out) => { let E = M_; for (let i = 0; i < 4; i++) E = M_ + o.e * Math.sin(E); const x = o.a * (Math.cos(E) - o.e), z = o.a * Math.sqrt(1 - o.e * o.e) * Math.sin(E), c = Math.cos(o.w), s = Math.sin(o.w), X = x * c - z * s, Z = x * s + z * c; return out.set(X * o.sx, Math.sin(o.inc) * (X * Math.cos(o.nd) + Z * Math.sin(o.nd)), Z * o.sz); };
 function buildObservatoryItems(){
   OBS_IN.items.forEach(it => obsScene.remove(it.holder)); OBS_IN.ringGroup.clear();
   const line_ = OBS_IN.view === 'experience', LIST = line_ ? CONTENT.experience.slice().reverse().map(x => Object.assign({}, x, { name: x.role, meta: [x.org, dates(x.start, x.end), x.location].filter(Boolean).join(' · ') })) : CONTENT.projects, n = LIST.length, tall = innerWidth < innerHeight, asp = innerWidth / innerHeight;
@@ -3683,14 +3688,14 @@ function buildObservatoryItems(){
     const d = tall ? (half * gap * .8 + 3.3) / (.364 * (1 + (1 - asp) * 2.4)) : (half * gap + 1.9) / (.364 * asp); OBS_IN.maxR = Math.max(2.9, (d - 2.5) / 1.75);
     OBS_IN.sun = tall ? new V3(-7.5, 2.6, -9) : new V3(-half * gap - 6, 2.4, -5.2); OBS_IN.core.scale.setScalar(1.5); OBS_IN.rocks.visible = false;
   } else {
-    OBS_IN.maxR = (4.6 + Math.max(0, rings - 1) * 2.1) * (tall ? 1.6 : Math.max(1.1, Math.min(1.45, 1.68 / asp))); OBS_IN.sun = new V3(); OBS_IN.core.scale.setScalar(.92); OBS_IN.rocks.visible = true; OBS_IN.rocks.scale.setScalar(rings > 2 ? 3.5 + 2.0 * 1.5 : 3.5 + 2.0 * (rings - .35));
+    OBS_IN.maxR = (tall ? 5.6 : 8.4) + Math.max(0, rings - 2) * 1.2; OBS_IN.sun = new V3(); OBS_IN.core.scale.setScalar(tall ? .66 : .62); OBS_IN.rocks.visible = !tall; OBS_IN.rocks.scale.setScalar(8.6 + .8 * rings);
   }
   OBS_IN.path = paths;
   OBS_IN.core.position.copy(OBS_IN.sun); OBS_IN.key.position.copy(OBS_IN.sun);
   OBS_IN.items = LIST.map((proj, i) => {
-    const K_ = line_ ? tall || innerHeight < 480 ? .56 : .42 : 1.5, w = line_ && proj.logo ? logoTile(proj) : realPlanet(PLANET[proj.shape] || MODELS[proj.shape] ? proj.shape : WORLD_ORDER[i % WORLD_ORDER.length]), holder = new THREE.Group(), body = new THREE.Group(); body.add(w.g); holder.add(body);
+    const K_ = line_ ? tall || innerHeight < 480 ? .56 : .42 : tall ? 1.45 : 1.3, w = line_ && proj.logo ? logoTile(proj) : realPlanet(PLANET[proj.shape] || MODELS[proj.shape] ? proj.shape : WORLD_ORDER[i % WORLD_ORDER.length]), holder = new THREE.Group(), body = new THREE.Group(); body.add(w.g); holder.add(body);
     const hit = new THREE.Mesh(SPH(Math.max(.95, w.r * w.big * K_), 12, 8), new THREE.MeshBasicMaterial({ visible: false })); hit.userData.index = i; holder.add(hit); obsScene.add(holder);
-    const k = i % Math.max(1, rings), a = 3.5 + k * 2.0, orb = line_ ? null : { a, e: .03 + .045 * ((i * 7) % 5) / 4, w: i * 1.9, inc: (((i * 5) % 7) / 6 - .5) * .16, nd: i * 2.3, M0: i * 2.39996 + .5 + Math.floor(i / 6) * Math.PI, sp: .30 * Math.pow(3.5 / a, 1.5) };
+    const k = i % Math.max(1, rings), a = tall ? 4.6 + k * 1.1 : 5.4 + k * .8, orb = line_ ? null : { a, sx: tall ? .60 : 1, sz: tall ? 1.2 : .70, e: .03, w: 0, inc: (((i * 5) % 7) / 6 - .5) * .10, nd: i * 2.3, M0: .5 + i * TAU / n, sp: .15 };
     let trail = null; if (orb && i < 6){ const pts = Array.from({ length: 161 }, (_, j) => orbitAt(orb, j / 160 * TAU, new V3())), cv = new THREE.CatmullRomCurve3(pts.slice(0, 160), true); trail = new THREE.Mesh(new THREE.TubeGeometry(cv, 260, .013, 6, true), lineMat(.13, .85)); OBS_IN.ringGroup.add(trail); }
     return { holder, world: body, w, hit, proj, orb, trail, K: K_, scale: .05, born: OBS_IN.t + i * .07 };
   });
@@ -3715,9 +3720,9 @@ function updateInterior(dt){
   });
   // from above the whole system
   const R = OBS_IN.maxR || 4, d = (R * 1.75 + 2.5) * (tall ? 1 + (1 - obsCam.aspect) * 2.4 : 1), line_ = OBS_IN.view === 'experience', el = .80 + OBS_IN.tilt, yaw = OBS_IN.yaw + (line_ ? 0 : Math.sin(OBS_IN.t * .07) * .10);
-  obsA.set(Math.sin(yaw) * Math.cos(el) * d, Math.sin(el) * d, Math.cos(yaw) * Math.cos(el) * d); obsB.set(0, line_ ? 0 : -.4, line_ ? .35 : R * .05);
+  obsA.set(Math.sin(yaw) * Math.cos(el) * d, Math.sin(el) * d, Math.cos(yaw) * Math.cos(el) * d); obsB.set(0, line_ ? 0 : -.4, line_ ? .35 : R * .05 + (tall ? .30 : -.35));
   obsCam.position.copy(obsA); obsCam.lookAt(obsB); obsCam.updateMatrixWorld(true); OBS_IN.fill.position.copy(obsCam.position); OBS_IN.fill.target.position.copy(obsB); OBS_IN.fill.intensity = .14; OBS_IN.corona.quaternion.copy(obsCam.quaternion); OBS_IN.rocks.rotation.y += dt * .012;  OBS_IN.corona.material.uniforms.f.value = 1;
-  [...$('obs-labels').children].forEach((e, i) => { const it = OBS_IN.items[i]; tagV.copy(it.holder.position); obsC.set(0, 1, 0).applyQuaternion(obsCam.quaternion); tagV.addScaledVector(obsC, -it.w.r * it.K * 1.22 - .06).project(obsCam); const hw = Math.min(innerWidth / 2, e.offsetWidth / 2 + 10); e.style.transform = `translate(-50%,0) translate(${Math.max(hw, Math.min(innerWidth - hw, (tagV.x * .5 + .5) * innerWidth))}px,${(-tagV.y * .5 + .5) * innerHeight + 4}px)`; e.style.opacity = OBS_IN.t < it.born + .2 ? 0 : 1; });
+  [...$('obs-labels').children].forEach((e, i) => { const it = OBS_IN.items[i]; tagV.copy(it.holder.position); obsC.set(0, 1, 0).applyQuaternion(obsCam.quaternion); tagV.addScaledVector(obsC, -(it.w.lab || it.w.r) * it.K * 1.22 - .06).project(obsCam); const hw = Math.min(innerWidth / 2, e.offsetWidth / 2 + 10); e.style.transform = `translate(-50%,0) translate(${Math.max(hw, Math.min(innerWidth - hw, (tagV.x * .5 + .5) * innerWidth))}px,${(-tagV.y * .5 + .5) * innerHeight + 4}px)`; e.style.opacity = OBS_IN.t < it.born + .2 ? 0 : 1; });
 }
 /* ---- one project: a gallery of its pictures, a short description and its links. The scene behind holds still while it's open */
 const repoOf = r => { const m = String(r || '').trim().match(/^(?:https?:\/\/github\.com\/)?([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/); return m ? m[1] + '/' + m[2] : null; };
