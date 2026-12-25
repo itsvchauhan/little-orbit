@@ -368,12 +368,12 @@ const CONTENT = {
   // or a plain planet: grove, crates, ringed, ocean, crystal, lava, dunes, snow
   // images: [file, what it shows]. url, repo and devpost are optional: a button shows only for the ones filled in.
   projects: [
-    { name: "Tandem", meta: "Top 8 of 60 teams, Waterloo Velocity Blockchain Innovation Challenge, 2026", shape: "tandem",
+    { name: "Tandem", meta: "Top 8 of 60 teams, Waterloo Velocity Blockchain Innovation Challenge", shape: "tandem",
       summary: "A cheaper way to send money abroad. Tandem matches people sending money in opposite directions, pays each of them from money already in the right country, and sends only the difference across the border on Stellar.",
       tech: ["React", "Tailwind CSS", "Python", "FastAPI", "SQLite", "Rust", "Stellar"],
       url: "https://tandem-c0xe.onrender.com/", repo: "itsvchauhan/tandem", devpost: "https://devpost.com/software/tandem-ikxm5b",
       images: [["images/tandem-send.webp", "Sending money, with most of it matched locally"], ["images/tandem-live-orders.webp", "Live orders waiting, matched and settled"], ["images/tandem-calculator.webp", "The cost calculator"], ["images/tandem-receipt.webp", "A transfer receipt"], ["images/tandem-history.webp", "Transaction history across every country pair"]] },
-    { name: "Stock Portfolio Generator", meta: "Python, 2026", shape: "stocks",
+    { name: "Stock Portfolio Generator", shape: "stocks",
       summary: "A robo-advisor that scores a list of stocks and builds two portfolios from it, one for growth and one for low risk. In a backtest on past prices, the growth portfolio returned 35.7% a year, and the low-risk one had daily swings about a third smaller than the S&P 500.",
       tech: ["Python", "pandas", "NumPy", "Matplotlib", "Jupyter"],
       repo: "itsvchauhan/Stock-Portfolio-Generator",
@@ -3730,7 +3730,7 @@ $('gal-prev').addEventListener('click', () => galGo(GAL.i - 1)); $('gal-next').a
 $('gal-dots').addEventListener('click', e => { const b = e.target.closest('button'); if (b) galGo([...$('gal-dots').children].indexOf(b)); });
 function obsOpenCard(i){
   const n = CONTENT.projects.length, p = CONTENT.projects[i = (i + n) % n]; if (!p || OBS_IN.view !== 'projects') return; const first = OBS_IN.open < 0; OBS_IN.open = i; OBS_IN.focus = OBS_IN.hover = -1;
-  $('obs-card-title').textContent = p.name; $('obs-card-meta').textContent = p.meta || ''; $('obs-card-text').textContent = p.summary || ''; $('proj-n').textContent = `${i + 1} of ${n}`; $('obs-card-tech').innerHTML = (p.tech || []).map(t => `<li>${esc(t)}</li>`).join('');
+  $('obs-card-title').textContent = p.name; $('obs-card-meta').textContent = p.meta || ''; $('obs-card-meta').hidden = !p.meta; $('obs-card-text').textContent = p.summary || ''; $('proj-n').textContent = `${i + 1} of ${n}`; $('obs-card-tech').innerHTML = (p.tech || []).map(t => `<li>${esc(t)}</li>`).join('');
   const repo = repoOf(p.repo); $('obs-card-link').innerHTML = [[safeUrl(p.url), 'View project'], [repo && 'https://github.com/' + repo, 'GitHub'], [safeUrl(p.devpost), 'Devpost']].filter(l => l[0]).map(([u, t], k) => `<a class="btn ${k ? 'line' : 'primary'}" href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`).join('');
   const pics = p.images || []; GAL.n = pics.length; $('gal-track').innerHTML = pics.map(([f, t], k) => `<img src="${esc(encodeURI(f))}" alt="${esc(t)}" width="1440" height="900" decoding="async"${k > 1 ? ' loading="lazy"' : ''}>`).join(''); $('gal-dots').innerHTML = pics.map((_, k) => `<button aria-label="Picture ${k + 1}"><i></i></button>`).join('');
   $('obs-ui').classList.add('reading'); $('obs-show').hidden = false; $('obs-card-body').scrollTop = 0; $('gal-track').scrollTo(0, 0); galMark(0); renderer.domElement.style.cursor = ''; if (first) AU.chime(true); else AU.page();
