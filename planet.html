@@ -2488,6 +2488,9 @@ function topSlope(p, pos){
   if (g < (p.cone ? 0 : .85)) return null; const d = g > .05 ? p.f.ex.clone().multiplyScalar(-gx / g).addScaledVector(p.f.ez, -gz / g) : p.f.ex.clone(); return { hill: true, grad: Math.max(g, 1), down: d };
 }
 const _hv = new V3(), _hw = new V3();
+// Turn him towards a heading by angle. Blending the two arrows instead cancels out when they point opposite
+// ways, which left him running backwards after a full reversal on fast screens.
+const turnTo = (want, up, k) => { const f = P.facing; P.facing.applyAxisAngle(up, Math.atan2(_tt.crossVectors(f, want).dot(up), f.dot(want)) * k); }, _tt = new V3();
 function updatePlayer(dt){
   if (VOID.busy) return;
   if (P.state === 'flight'){ updateFlight(dt); return; }
@@ -2575,7 +2578,7 @@ function updatePlayer(dt){
         if (vh.length() > 23) vh.setLength(23);
       }
     } else vh.multiplyScalar(Math.exp(-dt * 2.2));          // skidding along the flat: friction brings you to rest
-    if (vh.lengthSq() > .4){ const f = vh.clone().normalize(); P.facing.lerp(f, 1 - Math.exp(-dt * 9)); }
+    if (vh.lengthSq() > .4){ const f = vh.clone().normalize(); turnTo(f, up, 1 - Math.exp(-dt * 9)); }
     // you can always bail out of a slide with a jump, and you keep the speed you built up
     if (input.jumpP && !locked){
       P.grounded = false; P.ground = null; P.coyote = 0; P.spinAvail = true; P.longJump = false;
@@ -2755,13 +2758,13 @@ function updatePlayer(dt){
   if (P.sideFlipping && !P.grounded){
     P.facing.copy(P.sideFlipFace);        // shoulder stays forward the whole way up and the whole way down
   } else if (P.sideFlipTravel.lengthSq() > .1){
-    P.facing.copy(P.sideFlipTravel); P.sideFlipTravel.set(0, 0, 0);   // feet down: come round to face the new way
+    P.facing.copy(wish.lengthSq() > .06 ? wish : hs > .6 ? vh : P.sideFlipTravel); P.sideFlipTravel.set(0, 0, 0);   // feet down: come round to face the way he's heading now, which may have changed in the air
   } else if (!P.backflip && !P.pound && P.slide <= 0){
     const want = (P.grounded && wish.lengthSq() > .06) ? wish.clone().normalize()
                : (hs > .6 ? vh.clone().normalize() : null);
     if (want){
       const whip = P.facing.dot(want) < .2 ? 46 : 22;   // turning back on yourself snaps; small corrections ease
-      P.facing.lerp(want, 1 - Math.exp(-dt * (P.grounded ? whip : 4)));
+      turnTo(want, nUp, 1 - Math.exp(-dt * (P.grounded ? whip : 4)));
     }
   }
   P.facing.addScaledVector(nUp, -P.facing.dot(nUp)); if (P.facing.lengthSq() < 1e-5) P.facing.copy(anyTangent(nUp)); P.facing.normalize();
