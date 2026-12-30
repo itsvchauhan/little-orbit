@@ -90,11 +90,11 @@ function dots(cv, send){
   const page = prog('attribute vec2 p;varying vec2 u;void main(){u=p*.5+.5;gl_Position=vec4(p,0.,1.);}', `precision highp float;varying vec2 u;uniform sampler2D sky;uniform vec2 mouse;uniform float ms,cell,dpr,show,low;${NOISE}${MASK}
     void main(){vec2 p=vec2(u.x,1.-u.y)*size;float ra=phone*.7854;mat2 R=mat2(cos(ra),sin(ra),-sin(ra),cos(ra)),Q=mat2(cos(ra),-sin(ra),sin(ra),cos(ra));vec2 q=R*p,cq=(floor(q/cell)+.5)*cell,c=Q*cq;float m=mask(c),d=length(q-cq),px=1./dpr;vec2 wv=c*.0036+vec2(t*.022,-t*.014);
       float wave=smoothstep(.42,.80,n(wv)*.65+n(wv*2.1+7.)*.35);
-      vec2 hv=c-mouse;float hot=exp(-dot(hv,hv)/11000.)*ms;           // on the white, the dots round the pointer come up blue. Small and pale enough to read over
-      float r=mix(.55+wave*.40+hot*1.05,cell*.76,smoothstep(.0,.95,m)),k=smoothstep(r+px*.7,r-px*.7,d);if(m>.97)k=1.;
+      vec2 hv=c-mouse;float hot=exp(-dot(hv,hv)/4200.)*ms;           // on the white, the dots round the pointer come up blue. Small and pale enough to read over
+      float r=mix(.55+wave*.40+hot*.80,cell*.76,smoothstep(.0,.95,m)),k=smoothstep(r+px*.7,r-px*.7,d);if(m>.97)k=1.;
       else if(m>.3){vec2 s=(step(cq,q)*2.-1.)*cell;                    // big dots reach into the cells beside them, so they join up instead of being cut off flat
         for(int i=0;i<3;i++){vec2 o=cq+(i==0?vec2(s.x,0.):i==1?vec2(0.,s.y):s);float B=mix(.75,cell*.76,smoothstep(.0,.95,mask(Q*o)));k=max(k,smoothstep(B+px*.7,B-px*.7,length(q-o)));}}
-      vec3 ink=mix(vec3(.905,.916,.920),vec3(.66,.71,.75),wave*.16);ink=mix(ink,vec3(.36,.58,1.),min(1.,hot*1.25));vec3 sk=texture2D(sky,u).rgb;if(phone>.5)sk=mix(vec3(.027,.031,.059),sk,mix(smoothstep(0.,110.,p.y)*smoothstep(0.,130.,low-p.y),1.,min(1.,grow*3.)));vec3 col=mix(ink,sk,smoothstep(.015,.10,m));gl_FragColor=vec4(mix(vec3(1.),col,k),1.)*show;}`);
+      vec3 ink=mix(vec3(.905,.916,.920),vec3(.66,.71,.75),wave*.16);ink=mix(ink,vec3(.60,.76,1.),min(1.,hot*1.25));vec3 sk=texture2D(sky,u).rgb;if(phone>.5)sk=mix(vec3(.027,.031,.059),sk,mix(smoothstep(0.,110.,p.y)*smoothstep(0.,130.,low-p.y),1.,min(1.,grow*3.)));vec3 col=mix(ink,sk,smoothstep(.015,.10,m));gl_FragColor=vec4(mix(vec3(1.),col,k),1.)*show;}`);
   const star = prog(`attribute vec4 s;uniform float go,dpr;varying float a;${NOISE.replace('float h(', 'float h(')}${MASK}
     void main(){float z=fract(s.z-go);vec2 q=(s.xy-.5)*size*1.5/(.35+z*1.4);vec2 p=mid+q;a=smoothstep(.25,.85,mask(p))*smoothstep(1.,.8,z)*smoothstep(0.,.12,z)*(.55+.45*sin(t*1.3+s.w*40.));gl_Position=vec4(p.x/size.x*2.-1.,1.-p.y/size.y*2.,0.,1.);gl_PointSize=dpr*(1.1+1.9*s.w*s.w+(1.-z)*.9);}`, 'precision mediump float;uniform float show;varying float a;void main(){float d=length(gl_PointCoord-.5);float k=smoothstep(.5,.12,d)*a*show;gl_FragColor=vec4(vec3(.86,.91,1.)*k,k);}');
   const pts = prog(`attribute vec3 pA,nA,cA,pB,nB,cB;attribute vec4 mA,mB;attribute float r;
