@@ -65,13 +65,13 @@ footer{position:fixed;z-index:3;left:0;right:0;bottom:0;padding:0 1rem calc(.75r
 }
 @media(min-width:900px){
 .stagebig{position:fixed;top:0;right:0;width:50%;height:100%;z-index:1}#about .stage,.proj .stage{display:none}
-.top,main,footer{width:44%;max-width:560px;margin-left:max(2.5rem,calc(50vw - 610px))}
+.top,main,footer{width:44%;max-width:560px;margin-left:max(1.9rem,calc(50vw - 648px))}
 .top{right:auto;padding:2.1rem 0 0}
 main{padding:0}#about{padding:clamp(6.4rem,16vh,8.6rem) 0 9rem}footer{right:auto;padding:0 0 1.5rem}footer nav{justify-content:flex-start}
 #scroll{--t0:74px;--t1:124px;--b0:70px;--b1:120px}.dark #scroll{--t0:108px;--t1:154px}
 h1{font-size:2.6rem}h1+p{font-size:1.2rem}
 .proj{justify-content:center}.proj h2{font-size:2.5rem}.proj .txt{padding:10.2rem 0 7.6rem}.tight .proj .txt{padding:9.7rem 0 7rem;gap:.45rem;font-size:.95rem}.tight .proj h2{font-size:2rem}
-.jump{right:auto;top:4.7rem;transform:none;left:max(2.5rem,calc(50vw - 610px))}.dark .jump{display:flex;gap:1.3rem}.jump a{width:auto;height:auto;font-size:.92rem;font-weight:400;color:#ffffff8c;padding:.4rem 0;transition:color .3s}.jump a::before{display:none}.jump a:hover,.jump a[aria-current]{color:#fff}
+.jump{right:auto;top:4.7rem;transform:none;left:max(1.9rem,calc(50vw - 648px))}.dark .jump{display:flex;gap:1.3rem}.jump a{width:auto;height:auto;font-size:.92rem;font-weight:400;color:#ffffff8c;padding:.4rem 0;transition:color .3s}.jump a::before{display:none}.jump a:hover,.jump a[aria-current]{color:#fff}
 .enter{display:block;position:fixed;bottom:4.5vh;right:0;text-align:center;color:#c9d0da;pointer-events:none;z-index:2;transition:opacity .4s,transform .4s}.enter a{color:#fff;pointer-events:auto;text-decoration-color:#ffffff66}.dark .enter{opacity:0;visibility:hidden}
 }
 @media(min-width:900px) and (max-width:1100px){.enter{font-size:.86rem}}
@@ -110,9 +110,9 @@ h1{font-size:2.6rem}h1+p{font-size:1.2rem}
 <section class="sec"><h2>Awards</h2>
 <ul class="won">
 <li><b>1st</b><span>Deloitte x Schulich Delta Case Competition</span></li>
-<li><b>1st</b><span>WolfHacks<i>|</i>100&nbsp;teams</span></li>
-<li><b>1st</b><span>Toastmasters Global Youth Speech Contest, Canada</span></li>
-<li><b>2nd</b><span>Toastmasters Global Youth Speech Contest, North America</span></li>
+<li><b>1st</b><span>WolfHacks<i>|</i>300+&nbsp;participants</span></li>
+<li><b>1st</b><span>Toastmasters Global Youth Speech Contest, Canada<i>|</i>100&nbsp;participants</span></li>
+<li><b>2nd</b><span>Toastmasters Global Youth Speech Contest, North America<i>|</i>100&nbsp;participants</span></li>
 <li><b>2nd</b><span>University of Waterloo Accounting Conference Case Competition<i>|</i>50+&nbsp;teams</span></li>
 <li><b>3rd</b><span>International FinTech Nexus Consulting Competition<i>|</i>100+&nbsp;teams</span></li>
 <li><b>3rd</b><span>TurnerHacks</span></li>
@@ -183,7 +183,7 @@ h1{font-size:2.6rem}h1+p{font-size:1.2rem}
   // where the galaxy starts and where the dots sit, for this page, screen and scroll position
   function view(){
     const W = root.clientWidth, H = cv.clientHeight, dark = page === 'projects', v = { w: W, h: H, dpr: Math.min(devicePixelRatio, wide.matches ? 2 : 3), few: !wide.matches && !dark, dark: 1, top: -400, low: innerHeight };
-    if (wide.matches){ const e = main.getBoundingClientRect().right + 62, room = W - e - 62; label.style.width = room + 'px'; return Object.assign(v, { phone: 0, edge: dark ? -420 : e, soft: 170, cx: e + 62 + room / 2 - 8, cy: innerHeight * .485, unit: Math.min(room / 47, innerHeight / 58) }); }
+    if (wide.matches){ const b = main.getBoundingClientRect().right + 82, e = b + 24, room = W - b - 62; label.style.width = room + 'px'; return Object.assign(v, { phone: 0, edge: dark ? -420 : e, soft: 170, cx: b + 62 + room / 2 - 8, cy: innerHeight * .485, unit: Math.min(room / 47, innerHeight / 58) }); }
     if (dark) return Object.assign(v, { phone: 1, edge: H + 700, soft: 110, cx: W / 2, cy: (st + 58) / 2, unit: Math.min(W / 47, (st - 50) / 45) });
     const y = Math.max(0, sc.scrollTop); return Object.assign(v, { phone: 1, top: 62, edge: 362 - y, soft: 110, cx: W / 2, cy: 204 - y, unit: Math.min(W / 52, 5.3) });
   }

@@ -87,13 +87,14 @@ function dots(cv, send){
   const neb = prog('attribute vec2 p;varying vec2 u;void main(){u=p*.5+.5;gl_Position=vec4(p,0.,1.);}', `precision highp float;varying vec2 u;uniform float t,asp;${NOISE}
     void main(){vec2 p=vec2(u.x*asp,u.y)*2.1;vec2 q=vec2(fb(p+t*.012),fb(p+vec2(5.2,1.3)-t*.010));float a=fb(p+q*1.7+vec2(1.7,9.2)),b=fb(p*1.6-q*1.2+vec2(8.3,2.8)+t*.008);
       vec3 c=vec3(.026,.028,.064);c=mix(c,vec3(.100,.150,.420),smoothstep(.34,.66,a));c=mix(c,vec3(.075,.330,.440),smoothstep(.46,.72,b)*.60);c=mix(c,vec3(.480,.180,.500),smoothstep(.44,.66,q.y*.62+a*.40)*.62);c=mix(c,vec3(.86,.52,.62),smoothstep(.58,.74,q.y*.62+a*.40)*.34);c+=vec3(.40,.42,.62)*pow(smoothstep(.50,.80,a),2.)*.42;c*=.55+.75*smoothstep(.30,.62,fb(p*2.7+q));gl_FragColor=vec4(c,1.);}`);
-  const page = prog('attribute vec2 p;varying vec2 u;void main(){u=p*.5+.5;gl_Position=vec4(p,0.,1.);}', `precision highp float;varying vec2 u;uniform sampler2D sky;uniform float cell,dpr,show,low;${NOISE}${MASK}
+  const page = prog('attribute vec2 p;varying vec2 u;void main(){u=p*.5+.5;gl_Position=vec4(p,0.,1.);}', `precision highp float;varying vec2 u;uniform sampler2D sky;uniform vec2 mouse;uniform float ms,cell,dpr,show,low;${NOISE}${MASK}
     void main(){vec2 p=vec2(u.x,1.-u.y)*size;float ra=phone*.7854;mat2 R=mat2(cos(ra),sin(ra),-sin(ra),cos(ra)),Q=mat2(cos(ra),-sin(ra),sin(ra),cos(ra));vec2 q=R*p,cq=(floor(q/cell)+.5)*cell,c=Q*cq;float m=mask(c),d=length(q-cq),px=1./dpr;vec2 wv=c*.0036+vec2(t*.022,-t*.014);
       float wave=smoothstep(.42,.80,n(wv)*.65+n(wv*2.1+7.)*.35);
-      float r=mix(.55+wave*.40,cell*.76,smoothstep(.0,.95,m)),k=smoothstep(r+px*.7,r-px*.7,d);if(m>.97)k=1.;
+      vec2 hv=c-mouse;float hot=exp(-dot(hv,hv)/11000.)*ms;           // on the white, the dots round the pointer come up blue. Small and pale enough to read over
+      float r=mix(.55+wave*.40+hot*1.05,cell*.76,smoothstep(.0,.95,m)),k=smoothstep(r+px*.7,r-px*.7,d);if(m>.97)k=1.;
       else if(m>.3){vec2 s=(step(cq,q)*2.-1.)*cell;                    // big dots reach into the cells beside them, so they join up instead of being cut off flat
         for(int i=0;i<3;i++){vec2 o=cq+(i==0?vec2(s.x,0.):i==1?vec2(0.,s.y):s);float B=mix(.75,cell*.76,smoothstep(.0,.95,mask(Q*o)));k=max(k,smoothstep(B+px*.7,B-px*.7,length(q-o)));}}
-      vec3 ink=mix(vec3(.905,.916,.920),vec3(.66,.71,.75),wave*.16);vec3 sk=texture2D(sky,u).rgb;if(phone>.5)sk=mix(vec3(.027,.031,.059),sk,mix(smoothstep(0.,110.,p.y)*smoothstep(0.,130.,low-p.y),1.,min(1.,grow*3.)));vec3 col=mix(ink,sk,smoothstep(.015,.10,m));gl_FragColor=vec4(mix(vec3(1.),col,k),1.)*show;}`);
+      vec3 ink=mix(vec3(.905,.916,.920),vec3(.66,.71,.75),wave*.16);ink=mix(ink,vec3(.36,.58,1.),min(1.,hot*1.25));vec3 sk=texture2D(sky,u).rgb;if(phone>.5)sk=mix(vec3(.027,.031,.059),sk,mix(smoothstep(0.,110.,p.y)*smoothstep(0.,130.,low-p.y),1.,min(1.,grow*3.)));vec3 col=mix(ink,sk,smoothstep(.015,.10,m));gl_FragColor=vec4(mix(vec3(1.),col,k),1.)*show;}`);
   const star = prog(`attribute vec4 s;uniform float go,dpr;varying float a;${NOISE.replace('float h(', 'float h(')}${MASK}
     void main(){float z=fract(s.z-go);vec2 q=(s.xy-.5)*size*1.5/(.35+z*1.4);vec2 p=mid+q;a=smoothstep(.25,.85,mask(p))*smoothstep(1.,.8,z)*smoothstep(0.,.12,z)*(.55+.45*sin(t*1.3+s.w*40.));gl_Position=vec4(p.x/size.x*2.-1.,1.-p.y/size.y*2.,0.,1.);gl_PointSize=dpr*(1.1+1.9*s.w*s.w+(1.-z)*.9);}`, 'precision mediump float;uniform float show;varying float a;void main(){float d=length(gl_PointCoord-.5);float k=smoothstep(.5,.12,d)*a*show;gl_FragColor=vec4(vec3(.86,.91,1.)*k,k);}');
   const pts = prog(`attribute vec3 pA,nA,cA,pB,nB,cB;attribute vec4 mA,mB;attribute float r;
@@ -116,10 +117,10 @@ function dots(cv, send){
       vec3 far=normalize(q+vec3(sin(r*91.),cos(r*57.),.2))*(34.+40.*f1);q=mix(far,q,b);
       q+=normalize(q+.001)*out_*(8.+46.*f1*f1)+vec3(0.,out_*out_*10.*(f2-.3),0.);
       q+=normalize(q+.001)*2.2*exp(-pow(length(q)-wave*46.,2.)*.05)*step(.001,wave);
-      float z=D/max(6.,D-q.z);vec2 p=mid+vec2(q.x,-q.y)*unit*z;vec2 d=p-mouse;float l=dot(d,d);p+=normalize(d+.001)*exp(-l/1500.)*6.*ms;             // dots lean away from the pointer, only just
+      float z=D/max(6.,D-q.z);vec2 p=mid+vec2(q.x,-q.y)*unit*z;vec2 d=p-mouse;float l=dot(d,d);p+=normalize(d+.001)*exp(-l/12000.)*13.*ms;             // dots lean away from the pointer, only just
       gl_Position=vec4(p.x/size.x*2.-1.,1.-p.y/size.y*2.,0.,1.);
       float A=mix(mix(aA,aB,W),.80,g)*b*(1.-smoothstep(0.,1.,out_*(.8+.7*f3)));A*=mix(1.,smoothstep(top-14.,top+34.,p.y),veil);float s=mix(oA>.5&&length(pA)>20.?.82:1.,1.,W);
-      gl_PointSize=min(40.,dpr*unit*z*dot_*s*(1.-.35*g))+dpr*exp(-l/1500.)*ms*.35;
+      gl_PointSize=min(40.,dpr*unit*z*dot_*s*(1.-.35*g))+dpr*exp(-l/12000.)*ms*.35;
       vec3 C=mix(CA,CB,W);float isP=mix(oA,oB,W);C=mix(C,mix(C,pow(C,vec3(.72))*1.12,isP),lit*(1.-solid));C=mix(C*.80,C,lit);C=mix(C,mix(C,vec3(.75,.85,1.),.35)+.12,g);
       c=vec4(C,A);
     }`, 'precision mediump float;varying vec4 c;uniform float dpr;void main(){float d=length(gl_PointCoord-.5);float a=smoothstep(.5,.36,d)*c.a;if(a<.02)discard;gl_FragColor=vec4(c.rgb*a,a);}');
@@ -135,12 +136,13 @@ function dots(cv, send){
   /* ---------- state */
   let from = null, glideT = 1, glideS = 1; const aim = {}, SLIDE = ['edge', 'top', 'soft', 'cx', 'cy', 'unit'];
   const V = { w: 1, h: 1, dpr: 1, cx: 0, cy: 0, unit: 8, edge: 1e5, top: -400, low: 1e5, soft: 200, phone: 0, dark: 1, few: false }, T_ = { D: 54, unit: 10 };
-  let still = false, want = 0, w = 0, t = 0, last = 0, born = 0, yaw = 0, spin = 0, tilt = 0, vt = 0, drag = false, G = 0, grow = 0, warp = 0, mode = 'page', go = 0, land = 0, ready = false, out = 0, show = 1, rip = 0, ms = 0, mx = -1e4, my = -1e4, mOn = 0, frames = 0, paused = false, C = 0, yaw0 = 0, tip0 = 0;
+  let still = false, want = 0, w = 0, t = 0, last = 0, born = 0, yaw = 0, spin = 0, tilt = 0, vt = 0, drag = false, G = 0, grow = 0, warp = 0, mode = 'page', go = 0, land = 0, ready = false, out = 0, show = 1, rip = 0, ms = 0, mx = -1e4, my = -1e4, nx = -1e4, ny = -1e4, mOn = 0, frames = 0, paused = false, C = 0, yaw0 = 0, tip0 = 0;
   function step(dt){
     if (from && !(mode === 'home' && go < .75)){ glideT = Math.min(1, glideT + dt / glideS); const k = ease(glideT); for (const q of SLIDE) V[q] = mix(from[q], aim[q], k); if (glideT >= 1) from = null; }
     t += dt; frames++; born = clamp(born + dt / 2.1); const S = (v, to, sec) => v < to ? Math.min(to, v + dt / sec) : Math.max(to, v - dt / sec);
     if (w > 0 || want !== A.k){ if (w === 0){ fill(B, shape(want)); B.o = FACE[want] - yaw - .1; } w = Math.min(1, w + dt / 1.15); if (w >= 1){ const x = A; A = B; B = x; w = 0; } }
     if (!drag){ spin *= Math.exp(-dt * 1.7); vt *= Math.exp(-dt * 3); tilt *= Math.exp(-dt * .5); } yaw += (.15 + spin) * dt; tilt = clamp(tilt + vt * dt, -1.1, 1.1);
+    { const k = 1 - Math.exp(-dt * 16); mx += (nx - mx) * k; my += (ny - my) * k; }
     ms += ((mOn && mode === 'page' ? 1 : 0) - ms) * (1 - Math.exp(-dt * 7)); if (rip > 0){ rip += dt / 1.1; if (rip > 1) rip = 0; }
     if (mode === 'fly'){ go += dt; want = 0; G = S(G, 1, 1.0); C = S(C, 1, 1.1); grow = S(grow, 1, 1.25); warp += (.22 - warp) * dt * 1.6; if (ready && go > 2.3 && A.k === 0 && w === 0){ mode = 'land'; land = 0; yaw += A.o; A.o = 0; yaw = ((yaw % TAU) + TAU + Math.PI) % TAU - Math.PI; yaw0 = yaw; tip0 = TIP[0] + tilt; } }
     else if (mode === 'land'){ G = S(G, 0, 1.5); warp *= Math.exp(-dt * 1.4); if (land < 1){ land = Math.min(1, land + dt / 1.9); if (land >= 1) send('solid'); } }
@@ -173,7 +175,7 @@ function dots(cv, send){
   return {
     data(b){ planet = new DataView(b); N = b.byteLength / 12 | 0; R = new Float32Array(N); sd = 99; for (let i = 0; i < N; i++) R[i] = rnd(); rBuf = buf(R); A = slot(); B = slot(); fill(A, shape(0)); fill(B, shape(0)); if (still) once(); },
     size(v){ Object.assign(aim, v); if (from){ for (const q in v) if (!SLIDE.includes(q)) V[q] = v[q]; } else Object.assign(V, v); if (still) once(); }, glide(v, sec){ from = {}; for (const q of SLIDE) from[q] = V[q]; glideT = 0; glideS = sec; Object.assign(aim, v); for (const q in v) if (!SLIDE.includes(q)) V[q] = v[q]; if (still){ from = null; Object.assign(V, v); once(); } }, still(){ still = true; paused = true; },
-    shape(k){ if (mode !== 'page') return; want = k; if (still) once(); }, mouse(x, y, on){ mx = x; my = y; mOn = on; },
+    shape(k){ if (mode !== 'page') return; want = k; if (still) once(); }, mouse(x, y, on){ if (on){ if (ms < .02){ mx = x; my = y; } nx = x; ny = y; } mOn = on; },
     drag(dx, dy){ drag = true; yaw += dx * .008; spin = dx * .28; tilt = clamp(tilt + dy * .006, -1.1, 1.1); if (still) once(); }, drop(){ drag = false; }, ripple(){ rip = .001; },
     go(){ mode = 'fly'; go = 0; ready = false; show = 1; out = 0; land = 0; wakeUp(); }, ready(D, unit){ T_.D = D; T_.unit = unit; ready = true; }, target(D, unit){ T_.D = D; T_.unit = unit; },
     out(){ mode = 'out'; out = 0; },
