@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Vansh Chauhan</title>
-<meta name="claude:search" content="A one-page personal website: an About page of quiet text on white that dissolves into a galaxy made of dots, beside a small planet drawn in thousands of points, and a Projects page inside the galaxy, where the dots turn into two coins, a tower, a row of crash curves and a plane as you scroll. The planet opens into a 3D game.">
 <meta name="description" content="Vansh Chauhan studies computer science and finance at the University of Waterloo. Experience, projects, awards and resume.">
 <meta name="author" content="Vansh Chauhan">
 <meta property="og:title" content="Vansh Chauhan"><meta property="og:description" content="Computer science and finance at the University of Waterloo."><meta property="og:type" content="website"><meta property="og:url" content="https://vanshc.me/"><meta property="og:image" content="https://vanshc.me/preview.jpg"><meta name="twitter:card" content="summary_large_image">
@@ -16,7 +15,7 @@
 :root{color-scheme:light;--ink:#15181a;--grey:#666e71;--line:#d3d8d8}
 .dark{--ink:#fff;--grey:#b3bdcb;--line:#ffffff4d}
 *{box-sizing:border-box;margin:0;min-width:0}
-html{background:#fff;height:100%;overflow:hidden}html.dark{background:#07080f}
+html{background:#fff;height:100%;overflow:hidden}html.dark,html:has(body.away){background:#07080f}
 body{color:var(--grey);font:400 1rem/1.5 "Hanken Grotesk",system-ui,sans-serif;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;height:100%;overflow:hidden}
 a,b{color:var(--ink);font-weight:500}
 a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.28em;text-decoration-color:var(--line);transition:text-decoration-color .2s}
@@ -27,7 +26,7 @@ a:hover{text-decoration-color:currentColor}
 .away #dots{z-index:5}
 .away main,.away .top,.away footer,.away .enter,.away .jump{opacity:0!important;pointer-events:none}
 /* the page scrolls inside this, and fades out before it reaches the header and footer */
-#scroll{position:fixed;inset:0;z-index:1;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;outline:none;--t0:78px;--t1:124px;--b0:74px;--b1:116px;-webkit-mask-image:linear-gradient(transparent var(--t0),#000 var(--t1),#000 calc(100% - var(--b1)),transparent calc(100% - var(--b0)));mask-image:linear-gradient(transparent var(--t0),#000 var(--t1),#000 calc(100% - var(--b1)),transparent calc(100% - var(--b0)))}#scroll::-webkit-scrollbar{display:none}
+#scroll{position:fixed;inset:0;container-type:size;z-index:1;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;outline:none;--t0:78px;--t1:124px;--b0:74px;--b1:116px;-webkit-mask-image:linear-gradient(transparent var(--t0),#000 var(--t1),#000 calc(100% - var(--b1)),transparent calc(100% - var(--b0)));mask-image:linear-gradient(transparent var(--t0),#000 var(--t1),#000 calc(100% - var(--b1)),transparent calc(100% - var(--b0)))}#scroll::-webkit-scrollbar{display:none}
 main,.enter{position:relative;z-index:1;transition:opacity .3s,transform .3s}
 .leaving main,.leaving .enter{opacity:0;transform:translateY(-10px)}
 .page{display:none}.page.on{display:block}
@@ -36,7 +35,7 @@ main,.enter{position:relative;z-index:1;transition:opacity .3s,transform .3s}
 .stage{touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none}.stage:active{cursor:grabbing}
 /* the two pages */
 .top{position:fixed;z-index:3;top:0;left:0;right:0;display:flex;gap:1.5rem;padding:calc(1rem + env(safe-area-inset-top,0px)) 1.35rem 0;transition:opacity .3s}
-.top a{position:relative;padding:.5rem .1rem;text-decoration:none;color:#ffffffa8;transition:color .4s}.top a[aria-current]{color:#fff}
+.top a{position:relative;padding:.5rem .1rem;text-decoration:none;color:var(--grey);transition:color .4s}.top a[aria-current]{color:var(--ink)}
 .top a::after{content:"";position:absolute;left:0;right:0;bottom:.32rem;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform .5s cubic-bezier(.2,.7,.2,1)}.top a[aria-current]::after{transform:none}.top .apart{margin-left:auto}
 main{padding:0 1.35rem}
 h1{color:var(--ink);font-size:2.25rem;font-weight:500;letter-spacing:-.03em;line-height:1.1;padding-top:.4rem}
@@ -50,26 +49,28 @@ small{font-size:.94rem;white-space:nowrap;flex:none}.co{white-space:nowrap}
 .won li{display:flex;gap:1rem;padding:.24rem 0}.won b{flex:0 0 5.1rem}
 .sec p+p{margin-top:.3rem}
 footer{position:fixed;z-index:3;left:0;right:0;bottom:0;padding:0 1rem calc(.75rem + env(safe-area-inset-bottom,0px));transition:opacity .3s}footer nav{display:flex;justify-content:center;gap:0 1.35rem}footer nav a{padding:.5rem 0}
-/* projects: one to a screen, the dots become each one as it arrives */
-.proj{min-height:100vh;min-height:100svh;display:flex;flex-direction:column}.proj .stage{flex:0 0 42vh;flex-basis:42svh}
+/* projects: one to a screen, the dots become each one as it arrives. Scrolling always lands on one, never between two */
+.dark #scroll{scroll-snap-type:y mandatory}.dark.free #scroll{scroll-snap-type:none}
+.proj{min-height:100vh;min-height:100svh;min-height:100cqh;display:flex;flex-direction:column;scroll-snap-align:start;scroll-snap-stop:always}.proj .stage{flex:0 0 var(--st,36vh)}
 .proj h2{color:var(--ink);font-size:1.95rem;font-weight:500;letter-spacing:-.028em;line-height:1.12;margin:0;text-wrap:balance}
 .proj h2+p{font-size:1.1rem;color:var(--ink);opacity:.92;margin-top:.35rem}
-.proj .txt{display:grid;gap:.6rem;padding-bottom:8rem;max-width:34em}.proj .txt p{text-wrap:pretty}.go{display:flex;gap:1.3rem}.go a{padding:.35rem 0}
+.proj .txt{display:grid;gap:.6rem;padding-bottom:calc(5.4rem + env(safe-area-inset-bottom,0px));max-width:34em}.proj .txt p{text-wrap:pretty}.go{display:flex;gap:1.3rem}.go a{padding:.35rem 0}
 .jump{position:fixed;z-index:3;right:.55rem;top:50%;transform:translateY(-50%);display:none;transition:opacity .4s}.dark .jump{display:grid}
 .jump a{display:grid;place-items:center;width:26px;height:26px;font-size:0;text-decoration:none}.jump a::before{content:"";width:6px;height:6px;border-radius:50%;background:#ffffff66;transition:.3s}.jump a[aria-current]::before{background:#fff;transform:scale(1.5)}
 .enter{display:none}
 @media(max-width:899px){
-#about .stage{height:326px}ul{font-size:.95rem}.jobs li{gap:.5rem}
-#about{padding-bottom:7.5rem}footer a{color:#fff;text-decoration-color:#ffffff55}
+#about .stage{height:348px}.dark #scroll{--b0:56px;--b1:80px}
+.tight .proj .txt{font-size:.9rem;gap:.4rem;line-height:1.42}.tight .proj h2{font-size:1.55rem}.tight .proj h2+p{font-size:1rem;margin-top:.2rem}ul{font-size:.95rem}.jobs li{gap:.5rem}
+#about{padding-bottom:7.5rem}
 }
 @media(min-width:900px){
 .stagebig{position:fixed;top:0;right:0;width:50%;height:100%;z-index:1}#about .stage,.proj .stage{display:none}
 .top,main,footer{width:44%;max-width:560px;margin-left:max(2.5rem,calc(50vw - 610px))}
-.top{right:auto;padding:2.1rem 0 0}.top a{color:var(--grey)}.top a[aria-current]{color:var(--ink)}
+.top{right:auto;padding:2.1rem 0 0}
 main{padding:0}#about{padding:clamp(6.4rem,16vh,8.6rem) 0 9rem}footer{right:auto;padding:0 0 1.5rem}footer nav{justify-content:flex-start}
 #scroll{--t0:74px;--t1:124px;--b0:70px;--b1:120px}.dark #scroll{--t0:108px;--t1:154px}
 h1{font-size:2.6rem}h1+p{font-size:1.2rem}
-.proj{justify-content:center}.proj h2{font-size:2.5rem}.proj .txt{padding:10.2rem 0 7.6rem}
+.proj{justify-content:center}.proj h2{font-size:2.5rem}.proj .txt{padding:10.2rem 0 7.6rem}.tight .proj .txt{padding:9.7rem 0 7rem;gap:.45rem;font-size:.95rem}.tight .proj h2{font-size:2rem}
 .jump{right:auto;top:4.7rem;transform:none;left:max(2.5rem,calc(50vw - 610px))}.dark .jump{display:flex;gap:1.3rem}.jump a{width:auto;height:auto;font-size:.92rem;font-weight:400;color:#ffffff8c;padding:.4rem 0;transition:color .3s}.jump a::before{display:none}.jump a:hover,.jump a[aria-current]{color:#fff}
 .enter{display:block;position:fixed;bottom:4.5vh;right:0;text-align:center;color:#c9d0da;pointer-events:none;z-index:2;transition:opacity .4s,transform .4s}.enter a{color:#fff;pointer-events:auto;text-decoration-color:#ffffff66}.dark .enter{opacity:0;visibility:hidden}
 }
@@ -90,7 +91,7 @@ h1{font-size:2.6rem}h1+p{font-size:1.2rem}
 
 <section class="sec"><h2>Experience</h2>
 <ul class="jobs">
-<li data-shape="4"><span>Software engineer intern at <span class="co"><img class="logo" src="images/logo-rove.webp" alt=""><b>Rove Miles</b></span></span><small>2025</small></li>
+<li><span>Software engineer intern at <span class="co"><img class="logo" src="images/logo-rove.webp" alt=""><b>Rove Miles</b></span></span><small>2025</small></li>
 <li><span>Product developer intern at <span class="co"><img class="logo" src="images/logo-futurecode.webp" alt=""><b>Futurecode</b></span></span><small>2024</small></li>
 </ul></section>
 
@@ -148,19 +149,19 @@ h1{font-size:2.6rem}h1+p{font-size:1.2rem}
 <p>Screened <b>24,865</b> trading days and <b>50</b> death crosses to isolate the <b>12</b> bear markets.</p>
 <p>Python, Pandas, NumPy, Matplotlib</p>
 <p class="go"><a href="https://github.com/itsvchauhan/sp500-bear-market-model">GitHub</a></p></div></section>
-<section class="proj" id="rove"><div class="stage"></div><div class="txt">
-<div><h2>Rove Miles Optimizer</h2><p>Cheaper ways to fly</p></div>
-<p>Finds two tickets that cost less than one, and longer flights that cost less than shorter ones, then ranks every option by what each airline mile is worth.</p>
-<p>In our July 2025 fares, Los Angeles to Lisbon fell from <b>$501</b> to <b>$290</b>. Built by a team of seven.</p>
-<p>Python, Streamlit, SQLite</p>
-<p class="go"><a href="https://github.com/itsvchauhan/Rove-Miles-Optimizer">GitHub</a></p></div></section>
+<section class="proj" id="glasses"><div class="stage"></div><div class="txt">
+<div><h2>RapidGlasses</h2><p>A quick check after a hit to the head</p></div>
+<p>Smart glasses and a voice guide someone through a check of their eyes, balance, memory and heart rate, then write a report for a doctor.</p>
+<p>Built by a team of three. A prototype, not a medical device. Top 8 at Hack the 6ix<i>|</i>120 teams</p>
+<p>Python, Flask, MediaPipe, OpenCV, Raspberry Pi</p>
+<p class="go"><a href="https://github.com/itsvchauhan/RapidGlasses">GitHub</a><a href="https://devpost.com/software/rapidglass">Devpost</a></p></div></section>
 </div>
 </main>
 </div>
 <footer>
 <nav aria-label="Links"><a href="https://www.linkedin.com/in/itsvchauhan">LinkedIn</a><a href="https://github.com/itsvchauhan">GitHub</a><a href="https://devpost.com/vanshc-ca">Devpost</a><a href="mailto:vanshc.ca@gmail.com">Email</a></nav>
 </footer>
-<nav class="jump" aria-label="Jump to a project"><a href="#tandem">Tandem</a><a href="#stocks">Portfolio Generator</a><a href="#bears">Bear Market Model</a><a href="#rove">Rove Optimizer</a></nav>
+<nav class="jump" aria-label="Jump to a project"><a href="#tandem">Tandem</a><a href="#stocks">Portfolio Generator</a><a href="#bears">Bear Market Model</a><a href="#glasses">RapidGlasses</a></nav>
 <p class="enter">The planet is a game I made. <a class="fly" href="#planet">Fly down to it</a></p>
 <script src="dots.js"></script>
 <script>
@@ -179,40 +180,56 @@ h1{font-size:2.6rem}h1+p{font-size:1.2rem}
   const opening = () => { const D = Math.max(54, 48 / (1.0411 * innerWidth / innerHeight)); return [D, innerHeight / 2 / (Math.tan(27.5 * Math.PI / 180) * D)]; };   // must match openingDistance() in planet.html
   // where the galaxy starts and where the dots sit, for this page, screen and scroll position
   function view(){
-    const W = root.clientWidth, H = cv.clientHeight, dark = page === 'projects', v = { w: W, h: H, dpr: Math.min(devicePixelRatio, 2), few: !wide.matches && !dark, dark: 1, edge2: 1e5, soft2: 40 };
+    const W = root.clientWidth, H = cv.clientHeight, dark = page === 'projects', v = { w: W, h: H, dpr: Math.min(devicePixelRatio, wide.matches ? 2 : 3), few: !wide.matches && !dark, dark: 1, top: -400, low: innerHeight };
     if (wide.matches){ const e = main.getBoundingClientRect().right + 62, room = W - e - 62; label.style.width = room + 'px'; return Object.assign(v, { phone: 0, edge: dark ? -420 : e, soft: 170, cx: e + 62 + room / 2 - 8, cy: innerHeight * .485, unit: Math.min(room / 47, innerHeight / 58) }); }
-    if (dark) return Object.assign(v, { phone: 1, edge: H + 700, edge2: H + 1400, soft: 96, cx: W / 2, cy: innerHeight * .262, unit: Math.min(W / 47, innerHeight * .40 / 47) });
-    const y = Math.max(0, sc.scrollTop), k = Math.min(1, y / 248); return Object.assign(v, { phone: 1, edge: Math.max(104, 352 - y), edge2: innerHeight - 88, soft: 96 - 58 * k, cx: W / 2, cy: 183 - y, unit: Math.min(W / 52, 5.3) });
+    if (dark) return Object.assign(v, { phone: 1, edge: H + 700, soft: 110, cx: W / 2, cy: (st + 58) / 2, unit: Math.min(W / 47, (st - 50) / 45) });
+    const y = Math.max(0, sc.scrollTop); return Object.assign(v, { phone: 1, top: 62, edge: 362 - y, soft: 110, cx: W / 2, cy: 204 - y, unit: Math.min(W / 52, 5.3) });
   }
-  function fit(){ E.size(view()); E.target(...opening()); }
+  // every project has to fit on one screen, so scrolling can land on it whole
+  let st = 280;
+  function pack(){
+    if (page !== 'projects') return; const H = sc.clientHeight, tall = () => Math.max(...sections.map(s => $('.txt', s).offsetHeight)); root.classList.remove('tight', 'free'); let h = tall(); const need = wide.matches ? 0 : 200;
+    if (h + need > H){ root.classList.add('tight'); h = tall(); } st = Math.round(Math.max(150, Math.min(H * .46, H - h))); root.style.setProperty('--st', st + 'px'); root.classList.toggle('free', h + (wide.matches ? 0 : st) > H + 2);
+  }
+  function fit(){ pack(); E.size(view()); E.target(...opening()); }
   if (still) E.still();
-  fit(); addEventListener('resize', fit); if (document.fonts) document.fonts.ready.then(fit);
+  fit(); E.start(); addEventListener('resize', fit); if (document.fonts) document.fonts.ready.then(fit);
   fetch('images/planet-dots.bin').then(r => r.arrayBuffer()).then(b => { E.data(b); if (!still) E.start(); if (location.hash === '#planet') go(); }).catch(() => {});
 
   /* the dots follow what you're looking at: the planet on About, each project in turn on Projects */
-  let timer = 0, held = 0; const base = () => page === 'projects' ? near + 1 : 0, show = k => { clearTimeout(timer); held = k; E.shape(k); }, back = () => { clearTimeout(timer); timer = setTimeout(() => { held = 0; E.shape(base()); }, 700); };
-  for (const d of document.querySelectorAll('[data-shape]')){ d.addEventListener('mouseenter', () => { if (wide.matches) show(+d.dataset.shape); }); d.addEventListener('mouseleave', () => { if (wide.matches) back(); }); }
-  const big = $('.stagebig'); big.addEventListener('mouseenter', () => clearTimeout(timer)); big.addEventListener('mouseleave', () => { if (held) back(); });
+  const base = () => page === 'projects' ? near + 1 : 0;
+  const big = $('.stagebig');
   function onScroll(){
     if (state !== 'page') return;
     if (page === 'about'){ if (!wide.matches && !busy) E.size(view()); return; }
     const H = innerHeight; let best = 0, far = 1e9;
-    sections.forEach((s, i) => { const r = s.getBoundingClientRect(), t = $('.txt', s), c = Math.abs(r.top + r.height / 2 - H / 2); if (c < far){ far = c; best = i; } const top = t.getBoundingClientRect().top; t.style.opacity = wide.matches ? Math.max(0, 1 - c / (H * .62)) : Math.min(1, Math.max(0, (top - H * .15) / (H * .14))); });
-    if (best !== near || !jumps[best].hasAttribute('aria-current')){ near = best; jumps.forEach((a, i) => i === best ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); if (!held) E.shape(base()); }
+    sections.forEach((s, i) => { const r = s.getBoundingClientRect(), t = $('.txt', s), c = Math.abs(r.top + r.height / 2 - H / 2); if (c < far){ far = c; best = i; } const top = t.getBoundingClientRect().top; t.style.opacity = wide.matches ? Math.max(0, 1 - c / (H * .62)) : Math.min(1, Math.max(0, (top - st * .4) / (st * .4))); });
+    if (best !== near || !jumps[best].hasAttribute('aria-current')){ near = best; jumps.forEach((a, i) => i === best ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); E.shape(base()); }
   }
   sc.addEventListener('scroll', onScroll, { passive: true });
-  big.addEventListener('wheel', e => sc.scrollBy(0, e.deltaMode ? e.deltaY * 18 : e.deltaY), { passive: true });
-  jumps.forEach((a, i) => a.addEventListener('click', e => { e.preventDefault(); sections[i].scrollIntoView({ behavior: still ? 'auto' : 'smooth' }); }));
+  /* one turn of the wheel, swipe or key press moves one whole project */
+  let goal = 0, lock = 0, lastW = 0, lastD = 0;
+  const goTo = i => { goal = Math.max(0, Math.min(sections.length - 1, i)); lock = performance.now() + 650; sc.scrollTo({ top: sections[goal].offsetTop, behavior: still ? 'auto' : 'smooth' }); }, hopBy = d => goTo((performance.now() < lock + 200 ? goal : near) + d);
+  function wheel(e){
+    if (e.ctrlKey) return; if (page !== 'projects' || root.classList.contains('free')){ if (e.currentTarget === big) sc.scrollBy(0, e.deltaMode ? e.deltaY * 18 : e.deltaY); return; }
+    e.preventDefault(); const now = performance.now(), d = Math.abs(e.deltaY) * (e.deltaMode ? 18 : 1), notch = d >= 50 && Math.abs(e.wheelDeltaY || 0) % 120 === 0, fresh = now - lastW > 110 || notch || d > lastD * 1.35 + 6; lastW = now; lastD = d;   // a trackpad keeps coasting after a swipe: that isn't a new one
+    if (now > lock && fresh && d > 3) hopBy(Math.sign(e.deltaY));
+  }
+  big.addEventListener('wheel', wheel, { passive: false });
+  addEventListener('keydown', e => { if (state !== 'page' || page !== 'projects' || root.classList.contains('free') || e.metaKey || e.ctrlKey || e.altKey) return; const d = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1, ' ': e.shiftKey ? -1 : 1 }[e.key]; if (!d) return; e.preventDefault(); if (performance.now() > lock - 250) hopBy(d); });
+  jumps.forEach((a, i) => a.addEventListener('click', e => { e.preventDefault(); goTo(i); }));
 
   /* changing page: the galaxy sweeps over the white, or draws back off it, while the words hand over */
-  const tabs = [...document.querySelectorAll('.top [data-page]')];
+  const tabs = [...document.querySelectorAll('.top [data-page]')], mark = () => tabs.forEach(a => a.dataset.page === page ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  function lay(){ const dark = page === 'projects'; root.classList.toggle('dark', dark); document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === page)); sc.scrollTop = 0; sections.forEach(s => { $('.txt', s).style.opacity = ''; }); sc.removeEventListener('wheel', wheel); if (dark) sc.addEventListener('wheel', wheel, { passive: false }); pack(); }
+  function homepage(){ busy = 0; page = 'about'; near = 0; mark(); body.classList.remove('leaving', 'arrive'); lay(); if (location.hash) history.replaceState(null, '', location.pathname + location.search); }   // the game always comes back to the top of About
   function turn(to, now){
-    if (to === page && !now) return; page = to; const dark = to === 'projects', wait = now || still ? 0 : 290; clearTimeout(timer); held = 0; near = 0; const run = ++busy;
-    tabs.forEach(a => a.dataset.page === to ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+    if (to === page && !now) return; page = to; const wait = now || still ? 0 : 290; near = 0; const run = ++busy;
+    mark();
     body.classList.remove('arrive'); if (wait) body.classList.add('leaving');
     if (!now && wide.matches) E.glide(view(), 1.25); E.shape(base());
     setTimeout(() => {
-      if (run !== busy) return; root.classList.toggle('dark', dark); document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === to)); sc.scrollTop = 0; sections.forEach(s => { $('.txt', s).style.opacity = ''; });
+      if (run !== busy) return; lay();
       if (now) fit(); else if (!wide.matches) E.glide(view(), 1.15);
       body.classList.remove('leaving'); if (!still){ void body.offsetWidth; body.classList.add('arrive'); } onScroll(); setTimeout(() => { if (run === busy){ busy = 0; body.classList.remove('arrive'); onScroll(); } }, 1300);
     }, wait);
@@ -227,7 +244,7 @@ h1{font-size:2.6rem}h1+p{font-size:1.2rem}
   for (const s of spots){
     s.addEventListener('pointerdown', e => { at = [e.clientX, e.clientY]; moved = 0; try { s.setPointerCapture(e.pointerId); } catch (x) {} });
     s.addEventListener('pointermove', e => { if (!at) return; const dx = e.clientX - at[0], dy = e.clientY - at[1]; at = [e.clientX, e.clientY]; moved += Math.abs(dx) + Math.abs(dy); E.drag(dx, e.pointerType === 'mouse' ? dy : 0); });
-    s.addEventListener('pointerup', () => { if (at && moved < 6) (wide.matches && !held && page === 'about') ? $('.enter .fly').click() : E.ripple(); at = null; E.drop(); }); s.addEventListener('pointercancel', () => { at = null; E.drop(); });
+    s.addEventListener('pointerup', () => { if (at && moved < 6) (wide.matches && page === 'about') ? $('.enter .fly').click() : E.ripple(); at = null; E.drop(); }); s.addEventListener('pointercancel', () => { at = null; E.drop(); });
   }
   addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && wide.matches) E.mouse(e.clientX, e.clientY, 1); }, { passive: true }); document.addEventListener('mouseleave', () => E.mouse(-1e4, -1e4, 0));
 
@@ -235,19 +252,19 @@ h1{font-size:2.6rem}h1+p{font-size:1.2rem}
   const tell = m => game && game.contentWindow.postMessage({ planet: m }, '*');
   function build(q = ''){ gameReady = false; if (game) game.remove(); game = document.createElement('iframe'); game.id = 'game'; game.title = 'The planet'; game.allow = 'autoplay; fullscreen'; game.src = 'planet.html' + q; body.append(game); }
   function go(){
-    if (state !== 'page') return; state = 'flying'; clearTimeout(timer); held = 0; body.classList.add('away'); cv.style.visibility = ''; fit(); E.mouse(-1e4, -1e4, 0); E.go();
+    if (state !== 'page') return; state = 'flying'; body.classList.add('away'); cv.style.visibility = ''; fit(); E.mouse(-1e4, -1e4, 0); E.go();
     let hd = false; try { hd = localStorage.getItem('planet-hd') === '1'; } catch (e) {}
     unload(); setTimeout(() => { if (state === 'flying') build(hd ? '?hd' : ''); }, 350);
   }
   function landed(){ if (state !== 'flying') return; state = 'game'; game.classList.add('on'); setTimeout(() => { tell('enter'); game.contentWindow.focus(); }, 380); setTimeout(() => E.out(), 520); }
-  function leave(){ if (state !== 'game') return; state = 'leaving'; cv.style.visibility = ''; cv.style.opacity = 0; fit(); E.home(); void cv.offsetWidth; cv.style.opacity = 1; setTimeout(() => { if (game) game.classList.remove('on'); }, 550); setTimeout(unload, 1300); setTimeout(() => { state = 'page'; body.classList.remove('away'); fit(); E.shape(base()); }, 1900); }
+  function leave(){ if (state !== 'game') return; state = 'leaving'; cv.style.visibility = ''; cv.style.opacity = 0; homepage(); fit(); E.home(); void cv.offsetWidth; cv.style.opacity = 1; setTimeout(() => { if (game) game.classList.remove('on'); }, 550); setTimeout(unload, 1300); setTimeout(() => { state = 'page'; body.classList.remove('away'); fit(); E.shape(base()); }, 1900); }
   function abort(){                                                    // went back before the planet was reached
-    state = 'leaving'; fit(); E.home(); unload(); setTimeout(() => { state = 'page'; body.classList.remove('away'); fit(); E.shape(base()); }, 1500); }
+    state = 'leaving'; homepage(); fit(); E.home(); unload(); setTimeout(() => { state = 'page'; body.classList.remove('away'); fit(); E.shape(base()); }, 1500); }
   function unload(){ if (!game) return; const g = game; game = null; gameReady = false; try { g.contentWindow.postMessage({ planet: 'unload' }, '*'); } catch (e) {} setTimeout(() => { g.src = 'about:blank'; g.remove(); }, 120); }   // give all its memory back
   addEventListener('message', e => {
     if (!game || e.source !== game.contentWindow || !e.data) return; const m = e.data.planet;
     if (m === 'ready'){ gameReady = true; if (still || plain) landed(); else E.ready(...opening()); }
-    if (m === 'leaving'){ leave(); history.replaceState(null, '', page === 'projects' ? '#projects' : location.pathname + location.search); }
+    if (m === 'leaving') leave();
     if (m === 'hd' || m === 'light'){ try { localStorage.setItem('planet-hd', m === 'hd' ? '1' : '0'); } catch (x) {} state = 'flying'; cv.style.visibility = ''; E.home(); E.go(); setTimeout(() => build(m === 'hd' ? '?hd' : ''), 600); }
   });
   addEventListener('hashchange', () => route(false));
