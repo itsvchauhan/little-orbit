@@ -1,10 +1,16 @@
-# Little Orbit
+# vanshc.me
 
-My personal website, built as a small planet you can walk around.
+My personal website. The front page has everything in one place. The planet beside it is drawn in about 30,000 dots, and it opens into a small 3D world you can walk around.
 
 **Visit it: https://vanshc.me/**
 
-Walk, jump, swim and skate your way to each page, or use the tabs at the top to go straight there. If you'd rather not play, the start menu has a light graphics mode and a plain text version.
+| File | What it is |
+| --- | --- |
+| `index.html` | The front page |
+| `dots.js` | The dots: the planet, a shape for each project, and the background |
+| `planet.html` | The game, which only opens from the front page |
+
+## Around the planet
 
 | Page | Where it is |
 | --- | --- |
@@ -23,7 +29,7 @@ Walk, jump, swim and skate your way to each page, or use the tabs at the top to 
 | J | Spin |
 | E | Read, open or launch |
 | Arrow keys or drag | Camera |
-| M | Music on or off |
+| M | Sound on or off |
 
 Phones get on-screen buttons.
 
@@ -37,10 +43,10 @@ Then open http://localhost:8000.
 
 ## Built with
 
-Three.js. The planet, characters and sound effects are made in code. The music is an original piece played with the FluidR3 instruments (MIT licence).
+Three.js. The planet, characters and sound effects are made in code. It starts in a light version and gets sharper if your device can handle it. There's an HD switch for fast computers.
 
 ## Copyright
 
-© 2026 Vansh Chauhan. All rights reserved. Please don't reuse the design, artwork, music or personal content without asking.
+© 2026 Vansh Chauhan. All rights reserved. Please don't reuse the design, artwork or personal content without asking.
 
-Three.js and the FluidR3 instruments are used under their own MIT licences.
+Three.js is used under its own MIT licence.
