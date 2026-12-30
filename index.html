@@ -47,6 +47,11 @@ small{font-size:.94rem;white-space:nowrap;flex:none}.co{white-space:nowrap}
 .logo{display:inline-block;width:20px;height:20px;border-radius:5px;vertical-align:-4px;margin:0 .3rem 0 .1rem;box-shadow:0 0 0 1px #0000000f}
 .jobs li{display:flex;justify-content:space-between;gap:1rem;align-items:baseline;padding:.3rem 0}
 .won li{display:flex;gap:1rem;padding:.24rem 0}.won b{flex:0 0 5.1rem}
+/* awards fold away by kind */
+:root{interpolate-size:allow-keywords}
+.fold summary{display:flex;align-items:center;gap:.75rem;padding:.5rem 0;color:var(--ink);font-weight:500;cursor:pointer;list-style:none;-webkit-tap-highlight-color:transparent}.fold summary::-webkit-details-marker{display:none}
+.fold summary span{margin-left:auto;color:var(--grey);font-weight:400}.fold summary::after{content:"";width:.42rem;height:.42rem;margin:-.2rem .2rem 0 0;border:solid var(--grey);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);transition:transform .35s cubic-bezier(.2,.7,.2,1),margin .35s}.fold[open] summary::after{transform:rotate(225deg);margin-top:.2rem}
+.fold ul{padding:.1rem 0 .7rem}.fold::details-content{height:0;overflow:clip;opacity:0;transition:height .4s cubic-bezier(.2,.7,.2,1),opacity .3s,content-visibility .4s allow-discrete}.fold[open]::details-content{height:auto;opacity:1}
 .sec p+p{margin-top:.3rem}
 footer{position:fixed;z-index:3;left:0;right:0;bottom:0;padding:0 1rem calc(.75rem + env(safe-area-inset-bottom,0px));transition:opacity .3s}footer nav{display:flex;justify-content:center;gap:0 1.35rem}footer nav a{padding:.5rem 0}
 /* projects: one to a screen, the dots become each one as it arrives. Scrolling always lands on one, never between two */
@@ -108,19 +113,32 @@ h1{font-size:2.6rem}h1+p{font-size:1.2rem}
 </ul></section>
 
 <section class="sec"><h2>Awards</h2>
+<details class="fold" open><summary>Tech and math<span>9</span></summary>
 <ul class="won">
-<li><b>1st</b><span>Deloitte x Schulich Delta Case Competition</span></li>
 <li><b>1st</b><span>WolfHacks<i>|</i>300+&nbsp;participants</span></li>
-<li><b>1st</b><span>Toastmasters Global Youth Speech Contest, Canada<i>|</i>100&nbsp;participants</span></li>
-<li><b>2nd</b><span>Toastmasters Global Youth Speech Contest, North America<i>|</i>100&nbsp;participants</span></li>
+<li><b>3rd</b><span>TurnerHacks</span></li>
+<li><b>Top 8</b><span>Hack the 6ix<i>|</i>~450&nbsp;participants</span></li>
+<li><b>Top 8</b><span>Waterloo Velocity Blockchain Innovation Challenge<i>|</i>~120&nbsp;participants</span></li>
+<li><b>Nominee</b><span>Schulich Leader, chosen by my high school<i>|</i>1&nbsp;per&nbsp;school</span></li>
+<li><b>Distinction</b><span>Canadian Computing Competition<i>|</i>6,184&nbsp;participants</span></li>
+<li><b>Distinction</b><span>Canadian Senior Mathematics Contest</span></li>
+<li><b>Distinction</b><span>Fermat Math Contest</span></li>
+<li><b>Distinction</b><span>Fryer Math Contest</span></li>
+</ul></details>
+<details class="fold"><summary>Finance and business<span>4</span></summary>
+<ul class="won">
+<li><b>1st</b><span>Deloitte x Schulich Consulting Club Delta Case Competition</span></li>
 <li><b>2nd</b><span>University of Waterloo Accounting Conference Case Competition<i>|</i>50+&nbsp;teams</span></li>
 <li><b>3rd</b><span>International FinTech Nexus Consulting Competition<i>|</i>100+&nbsp;teams</span></li>
-<li><b>3rd</b><span>TurnerHacks</span></li>
-<li><b>Top 8</b><span>Hack the 6ix<i>|</i>120&nbsp;teams</span></li>
-<li><b>Top 8</b><span>Waterloo Velocity Blockchain Innovation Challenge<i>|</i>60&nbsp;teams</span></li>
-<li><b>Distinction</b><span>Canadian Computing Competition</span></li>
-<li><b>Distinction</b><span>Canadian Senior Mathematics Contest</span></li>
-</ul></section>
+<li><b>Top 10</b><span>FBLA Canadian National Leadership Conference, business concepts<i>|</i>~200&nbsp;participants</span></li>
+</ul></details>
+<details class="fold"><summary>Public speaking<span>3</span></summary>
+<ul class="won">
+<li><b>1st</b><span>Toastmasters Global Youth Speech Contest, Canada<i>|</i>100&nbsp;participants</span></li>
+<li><b>2nd</b><span>Toastmasters Global Youth Speech Contest, North America<i>|</i>100&nbsp;participants</span></li>
+<li><b>2nd</b><span>Concours d'art oratoire, Peel Region French speech contest</span></li>
+</ul></details>
+</section>
 
 <section class="sec"><h2>Skills</h2>
 <ul class="won">
@@ -154,7 +172,7 @@ h1{font-size:2.6rem}h1+p{font-size:1.2rem}
 <section class="proj" id="glasses"><div class="stage"></div><div class="txt">
 <div><h2>RapidGlasses</h2><p>A quick check after a hit to the head</p></div>
 <p>Smart glasses and a voice guide someone through a check of their eyes, balance, memory and heart rate, then write a report for a doctor.</p>
-<p>Built by a team of three. A prototype, not a medical device. Top 8 at Hack the 6ix<i>|</i>120&nbsp;teams</p>
+<p>Built by a team of three. A prototype, not a medical device. Top 8 at Hack the 6ix<i>|</i>~450&nbsp;participants</p>
 <p>Python, Flask, MediaPipe, OpenCV, Raspberry Pi</p>
 <p class="go"><a href="https://github.com/itsvchauhan/RapidGlasses">GitHub</a><a href="https://devpost.com/software/rapidglass">Devpost</a></p></div></section>
 </div>
